@@ -1,0 +1,389 @@
+// Prisma Schema — GovProcure Database
+// Defines all tables, relations, and indexes for PostgreSQL
+// Run: npx prisma migrate dev --name init
+// Run: npx prisma generate
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ==========================================
+// USER & AUTH
+// ==========================================
+
+enum UserRole {
+  STARTUP
+  DEPARTMENT
+  ADMIN
+  EVALUATOR
+  FINANCE
+  AUDITOR
+}
+
+model User {
+  id            String    @id @default(uuid())
+  email         String    @unique
+  passwordHash  String
+  name          String
+  role          UserRole
+  verified      Boolean   @default(false)
+  phone         String?
+  avatarUrl     String?
+  lastLoginAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  // Relations
+  startup       Startup?
+  department    Department?
+  evaluations   Evaluation[]
+  notifications Notification[]
+
+  @@index([email])
+  @@index([role])
+  @@map("users")
+}
+
+// ==========================================
+// STARTUP
+// ==========================================
+
+model Startup {
+  id            String   @id @default(uuid())
+  userId        String   @unique
+  companyName   String
+  dpiitNumber   String   @unique
+  description   String
+  domain        String[]
+  techStack     String[]
+  teamSize      Int
+  foundedYear   Int
+  website       String?
+  logoUrl       String?
+  city          String?
+  district      String?
+  verified      Boolean  @default(false)
+  rating        Float    @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Relations
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  solutions     Solution[]
+  applications  Application[]
+  pilots        Pilot[]
+
+  @@index([dpiitNumber])
+  @@index([domain])
+  @@index([verified])
+  @@map("startups")
+}
+
+model Solution {
+  id            String   @id @default(uuid())
+  startupId     String
+  title         String
+  description   String
+  domainTags    String[]
+  techStack     String[]
+  pricingModel  String   // subscription, one-time, usage-based, custom
+  priceRange    String?
+  demoUrl       String?
+  documentation String?
+  status        String   @default("active") // active, inactive, under-review
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Relations
+  startup       Startup  @relation(fields: [startupId], references: [id], onDelete: Cascade)
+
+  @@index([startupId])
+  @@index([domainTags])
+  @@index([status])
+  @@map("solutions")
+}
+
+// ==========================================
+// DEPARTMENT
+// ==========================================
+
+model Department {
+  id            String   @id @default(uuid())
+  userId        String   @unique
+  deptName      String
+  ministry      String
+  district      String
+  budgetCode    String?
+  contactInfo   String?
+  address       String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Relations
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  challenges    Challenge[]
+  pilots        Pilot[]
+  procurements  Procurement[]
+
+  @@index([district])
+  @@index([deptName])
+  @@map("departments")
+}
+
+model Challenge {
+  id              String   @id @default(uuid())
+  departmentId    String
+  title           String
+  description     String
+  domain          String
+  budgetMin       Float
+  budgetMax       Float
+  deadline        DateTime
+  requirements    String?
+  evaluationCriteria String?
+  status          String   @default("open") // open, evaluating, pilot-phase, closed
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relations
+  department      Department    @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  applications    Application[]
+
+  @@index([departmentId])
+  @@index([domain])
+  @@index([status])
+  @@index([deadline])
+  @@map("challenges")
+}
+
+// ==========================================
+// APPLICATION (Startup applies to Challenge)
+// ==========================================
+
+model Application {
+  id            String   @id @default(uuid())
+  startupId     String
+  challengeId   String
+  proposal      String
+  attachments   String[]
+  status        String   @default("submitted") // submitted, shortlisted, rejected, pilot-initiated
+  score         Float?
+  feedback      String?
+  submittedAt   DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Relations
+  startup       Startup    @relation(fields: [startupId], references: [id], onDelete: Cascade)
+  challenge     Challenge  @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  pilot         Pilot?
+
+  @@unique([startupId, challengeId])
+  @@index([startupId])
+  @@index([challengeId])
+  @@index([status])
+  @@map("applications")
+}
+
+// ==========================================
+// PILOT
+// ==========================================
+
+model Pilot {
+  id              String   @id @default(uuid())
+  applicationId   String   @unique
+  startupId       String
+  departmentId    String
+  title           String
+  description     String?
+  startDate       DateTime
+  endDate         DateTime
+  budget          Float?
+  status          String   @default("proposed") // proposed, active, evaluation, completed, failed
+  evaluationScore Float?
+  finalReport     String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relations
+  application     Application @relation(fields: [applicationId], references: [id])
+  startup         Startup     @relation(fields: [startupId], references: [id])
+  department      Department  @relation(fields: [departmentId], references: [id])
+  milestones      Milestone[]
+  kpis            KPI[]
+  evaluations     Evaluation[]
+  procurement     Procurement?
+
+  @@index([startupId])
+  @@index([departmentId])
+  @@index([status])
+  @@map("pilots")
+}
+
+model Milestone {
+  id          String   @id @default(uuid())
+  pilotId     String
+  title       String
+  description String?
+  dueDate     DateTime
+  status      String   @default("pending") // pending, in-progress, completed
+  evidence    String?  // URL to uploaded evidence
+  completedAt DateTime?
+  createdAt   DateTime @default(now())
+
+  // Relations
+  pilot       Pilot    @relation(fields: [pilotId], references: [id], onDelete: Cascade)
+
+  @@index([pilotId])
+  @@map("milestones")
+}
+
+model KPI {
+  id        String @id @default(uuid())
+  pilotId   String
+  name      String
+  target    Float
+  current   Float  @default(0)
+  unit      String
+
+  // Relations
+  pilot     Pilot  @relation(fields: [pilotId], references: [id], onDelete: Cascade)
+
+  @@index([pilotId])
+  @@map("kpis")
+}
+
+model Evaluation {
+  id            String   @id @default(uuid())
+  pilotId       String
+  evaluatorId   String
+  innovationScore    Float // 0-10
+  feasibilityScore   Float // 0-10
+  impactScore        Float // 0-10
+  costScore          Float // 0-10
+  overallScore       Float
+  comments      String?
+  createdAt     DateTime @default(now())
+
+  // Relations
+  pilot         Pilot  @relation(fields: [pilotId], references: [id], onDelete: Cascade)
+  evaluator     User   @relation(fields: [evaluatorId], references: [id])
+
+  @@unique([pilotId, evaluatorId])
+  @@index([pilotId])
+  @@map("evaluations")
+}
+
+// ==========================================
+// PROCUREMENT
+// ==========================================
+
+model Procurement {
+  id              String   @id @default(uuid())
+  pilotId         String   @unique
+  departmentId    String
+  contractValue   Float
+  stage           String   @default("rfp") // rfp, evaluation, negotiation, award, contract, completed
+  gfrCompliant    Boolean  @default(true)
+  emdWaived       Boolean  @default(false)
+  blockchainHash  String?
+  paymentStatus   String   @default("pending") // pending, partial, completed
+  contractDoc     String?
+  startDate       DateTime?
+  endDate         DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relations
+  pilot           Pilot        @relation(fields: [pilotId], references: [id])
+  department      Department   @relation(fields: [departmentId], references: [id])
+  documents       ProcurementDoc[]
+  payments        Payment[]
+  auditLogs       AuditLog[]
+
+  @@index([departmentId])
+  @@index([stage])
+  @@index([paymentStatus])
+  @@map("procurements")
+}
+
+model ProcurementDoc {
+  id            String   @id @default(uuid())
+  procurementId String
+  name          String
+  type          String   // rfp, proposal, contract, certificate, report
+  url           String
+  uploadedBy    String
+  uploadedAt    DateTime @default(now())
+
+  // Relations
+  procurement   Procurement @relation(fields: [procurementId], references: [id], onDelete: Cascade)
+
+  @@index([procurementId])
+  @@map("procurement_docs")
+}
+
+model Payment {
+  id            String   @id @default(uuid())
+  procurementId String
+  amount        Float
+  milestone     String?
+  status        String   @default("pending") // pending, processed, completed
+  paidAt        DateTime?
+  createdAt     DateTime @default(now())
+
+  // Relations
+  procurement   Procurement @relation(fields: [procurementId], references: [id], onDelete: Cascade)
+
+  @@index([procurementId])
+  @@map("payments")
+}
+
+// ==========================================
+// AUDIT & TRANSPARENCY
+// ==========================================
+
+model AuditLog {
+  id            String   @id @default(uuid())
+  procurementId String
+  action        String   // stage_change, document_upload, payment, signature
+  description   String
+  performedBy   String
+  blockchainHash String?
+  metadata      Json?
+  createdAt     DateTime @default(now())
+
+  // Relations
+  procurement   Procurement @relation(fields: [procurementId], references: [id], onDelete: Cascade)
+
+  @@index([procurementId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+// ==========================================
+// NOTIFICATIONS
+// ==========================================
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  title     String
+  message   String
+  type      String   // info, success, warning, action
+  link      String?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  // Relations
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([read])
+  @@index([createdAt])
+  @@map("notifications")
+}
