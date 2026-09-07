@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Building2, Rocket, ShieldCheck, ArrowRight, Lock, Mail, CheckCircle2, Sparkles } from "lucide-react";
+import { Building2, Rocket, ShieldCheck, ArrowRight, Lock, Mail, CheckCircle2, Sparkles, Landmark } from "lucide-react";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -90,8 +90,8 @@ export default function LoginPage() {
     <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 flex flex-col justify-center py-12 sm:px-6 lg:px-8 text-slate-100">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
         <Link href="/" className="inline-flex items-center gap-2 mb-4 group">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 to-indigo-600 flex items-center justify-center font-black text-xl shadow-lg shadow-amber-500/20 group-hover:scale-105 transition-transform">
-            🏛️
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-amber-500/20 group-hover:scale-105 transition-transform">
+            <Landmark className="w-5 h-5 text-white" />
           </div>
           <span className="text-2xl font-black tracking-tight text-white">
             Gov<span className="text-amber-400">Procure</span>

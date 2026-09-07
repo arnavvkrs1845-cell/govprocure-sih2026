@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
   Rocket, Sparkles, CheckCircle2, Clock, FileText, ArrowRight, ShieldCheck,
-  TrendingUp, Award, DollarSign, AlertCircle, X, ChevronRight, Check
+  TrendingUp, Award, DollarSign, AlertCircle, X, ChevronRight, Check, Zap
 } from "lucide-react";
 
 export default function StartupDashboardPage() {
@@ -112,7 +112,7 @@ export default function StartupDashboardPage() {
         budgetMin: selectedChallenge?.budgetMin || 1500000,
         budgetMax: selectedChallenge?.budgetMax || 3500000,
         suggestedRate: Number(proposedRate),
-        feedback: "✅ Highly competitive pricing! Your quote is within the optimal tender bracket, earning maximum GFR 2017 cost efficiency marks."
+        feedback: "Optimal Pricing Bracket: Your quote is within the optimal tender bracket, earning maximum GFR 2017 cost efficiency marks."
       },
       qualityAssessment: {
         score: 94,
@@ -162,8 +162,8 @@ export default function StartupDashboardPage() {
       <header className="border-b border-slate-800 bg-slate-900/60 backdrop-blur-lg sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-gradient-to-tr from-blue-500 to-cyan-500 flex items-center justify-center font-bold text-lg shadow-md shadow-blue-500/20">
-              🚀
+            <div className="w-9 h-9 rounded-lg bg-gradient-to-tr from-blue-500 to-cyan-500 flex items-center justify-center shadow-md shadow-blue-500/20">
+              <Rocket className="w-5 h-5 text-white" />
             </div>
             <div>
               <div className="flex items-center gap-2">
@@ -399,8 +399,8 @@ export default function StartupDashboardPage() {
                     disabled={isAiOptimizing}
                     className="flex items-center gap-1.5 text-xs font-bold text-amber-400 hover:text-amber-300 transition"
                   >
-                    <Sparkles className="w-3.5 h-3.5 text-amber-400 animate-pulse" />
-                    <span>{isAiOptimizing ? "Analyzing Tender Ask..." : "⚡ AI Optimize Rates & Quality"}</span>
+                    <Zap className="w-3.5 h-3.5 text-amber-400" />
+                    <span>{isAiOptimizing ? "Analyzing Tender Ask..." : "AI Optimize Rates & Quality"}</span>
                   </button>
                 </div>
                 <textarea
