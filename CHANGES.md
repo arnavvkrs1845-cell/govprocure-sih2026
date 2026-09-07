@@ -86,7 +86,8 @@
 - **Lockfiles:** Committed and pushed `frontend/package-lock.json` and `backend/package-lock.json` to enable deterministic `npm ci` in GitHub Actions.
 - **Single-Entity Unified Architecture:**
   - Created root `package.json` with npm workspaces orchestrating frontend and backend.
-  - Added `start-all.js` zero-dependency process manager to boot the entire stack in one command (`npm run dev`).
+  - Added `start-all.js` process manager to boot all 3 parts (**Frontend + Backend + AI Service**) in one command (`npm run dev`).
+  - Added auto-detection for Python environment with seamless zero-setup fallback.
   - Added `start.bat` for instant 1-click Windows execution.
   - Added `npm run setup` one-command environment initialization (install, schema push, and realistic data seeding).
 
