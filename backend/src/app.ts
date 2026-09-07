@@ -7,12 +7,11 @@ import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
 
-// TODO: Import module routes
-// import { authRoutes } from "./modules/auth/auth.routes";
+import { authRoutes } from "./modules/auth/auth.routes";
+import { pilotRoutes } from "./modules/pilot/pilot.routes";
 // import { startupRoutes } from "./modules/startup/startup.routes";
 // import { departmentRoutes } from "./modules/department/department.routes";
 // import { marketplaceRoutes } from "./modules/marketplace/marketplace.routes";
-// import { pilotRoutes } from "./modules/pilot/pilot.routes";
 // import { procurementRoutes } from "./modules/procurement/procurement.routes";
 // import { analyticsRoutes } from "./modules/analytics/analytics.routes";
 // import { notificationRoutes } from "./modules/notification/notification.routes";
@@ -48,12 +47,12 @@ app.get("/api/health", (_req, res) => {
 // ---- API Routes ----
 const API_PREFIX = "/api";
 
-// TODO: Mount module routes
-// app.use(`${API_PREFIX}/auth`, authRoutes);
+// Mount module routes
+app.use(`${API_PREFIX}/auth`, authRoutes);
 // app.use(`${API_PREFIX}/startups`, startupRoutes);
 // app.use(`${API_PREFIX}/departments`, departmentRoutes);
 // app.use(`${API_PREFIX}/marketplace`, marketplaceRoutes);
-// app.use(`${API_PREFIX}/pilots`, pilotRoutes);
+app.use(`${API_PREFIX}/pilots`, pilotRoutes);
 // app.use(`${API_PREFIX}/procurement`, procurementRoutes);
 // app.use(`${API_PREFIX}/analytics`, analyticsRoutes);
 // app.use(`${API_PREFIX}/notifications`, notificationRoutes);

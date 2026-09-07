@@ -8,7 +8,7 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "sqlite"
   url      = env("DATABASE_URL")
 }
 
@@ -16,21 +16,14 @@ datasource db {
 // USER & AUTH
 // ==========================================
 
-enum UserRole {
-  STARTUP
-  DEPARTMENT
-  ADMIN
-  EVALUATOR
-  FINANCE
-  AUDITOR
-}
+// Enums are not supported in SQLite, using String instead for UserRole
 
 model User {
   id            String    @id @default(uuid())
   email         String    @unique
   passwordHash  String
   name          String
-  role          UserRole
+  role          String    @default("STARTUP") // STARTUP, DEPARTMENT, ADMIN, EVALUATOR, FINANCE, AUDITOR
   verified      Boolean   @default(false)
   phone         String?
   avatarUrl     String?
@@ -59,8 +52,8 @@ model Startup {
   companyName   String
   dpiitNumber   String   @unique
   description   String
-  domain        String[]
-  techStack     String[]
+  domain        String   // Comma separated
+  techStack     String   // Comma separated
   teamSize      Int
   foundedYear   Int
   website       String?
@@ -89,8 +82,8 @@ model Solution {
   startupId     String
   title         String
   description   String
-  domainTags    String[]
-  techStack     String[]
+  domainTags    String   // Comma separated
+  techStack     String   // Comma separated
   pricingModel  String   // subscription, one-time, usage-based, custom
   priceRange    String?
   demoUrl       String?
@@ -170,7 +163,7 @@ model Application {
   startupId     String
   challengeId   String
   proposal      String
-  attachments   String[]
+  attachments   String   // Comma separated URLs
   status        String   @default("submitted") // submitted, shortlisted, rejected, pilot-initiated
   score         Float?
   feedback      String?
@@ -354,7 +347,7 @@ model AuditLog {
   description   String
   performedBy   String
   blockchainHash String?
-  metadata      Json?
+  metadata      String?  // JSON string
   createdAt     DateTime @default(now())
 
   // Relations
