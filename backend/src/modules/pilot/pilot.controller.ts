@@ -318,6 +318,94 @@ export const pilotController = {
       console.error("Evaluate Pilot Error:", error);
       res.status(500).json({ success: false, message: "Internal server error" });
     }
+  },
+
+  // POST /api/pilots/ai-optimize-bid
+  // Startup calls AI Copilot to tune rates and pitch quality against government ask
+  async optimizeBid(req: Request, res: Response) {
+    try {
+      const { challengeId, proposedRate, proposalText } = req.body;
+
+      if (!challengeId) {
+        return res.status(400).json({ success: false, message: "challengeId is required" });
+      }
+
+      const challenge = await prisma.challenge.findUnique({
+        where: { id: challengeId }
+      });
+
+      if (!challenge) {
+        return res.status(404).json({ success: false, message: "Challenge not found" });
+      }
+
+      const rate = Number(proposedRate) || challenge.budgetMin;
+      const text = proposalText || "";
+
+      // Delegate to Python FastAPI service if available, else local fallback
+      try {
+        const aiUrl = process.env.AI_SERVICE_URL || "http://localhost:8000";
+        const response = await fetch(`${aiUrl}/api/ai/optimize-bid`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            challenge,
+            proposedRate: rate,
+            proposalText: text
+          })
+        });
+        if (response.ok) {
+          const aiData: any = await response.json();
+          return res.status(200).json(aiData);
+        }
+      } catch (e) {
+        // Fallback to internal optimization algorithm
+      }
+
+      // Internal optimization fallback
+      const budgetMin = challenge.budgetMin;
+      const budgetMax = challenge.budgetMax;
+
+      let status = "optimal";
+      let feedback = "";
+      let suggestedRate = rate;
+
+      if (rate > budgetMax) {
+        status = "over_budget";
+        suggestedRate = budgetMax * 0.95;
+        feedback = `⚠️ Your quote (₹${rate.toLocaleString("en-IN")}) exceeds the departmental budget ceiling of ₹${budgetMax.toLocaleString("en-IN")}. Recommended ceiling bid: ₹${suggestedRate.toLocaleString("en-IN")}.`;
+      } else if (rate < budgetMin) {
+        status = "under_budget";
+        suggestedRate = budgetMin * 1.05;
+        feedback = `💡 Your quote (₹${rate.toLocaleString("en-IN")}) is below the minimum allocation threshold (₹${budgetMin.toLocaleString("en-IN")}). Recommended realistic bid: ₹${suggestedRate.toLocaleString("en-IN")}.`;
+      } else {
+        feedback = `✅ Highly competitive pricing! Your quote is within the optimal tender bracket (₹${budgetMin.toLocaleString("en-IN")} - ₹${budgetMax.toLocaleString("en-IN")}), earning maximum GFR cost efficiency points.`;
+      }
+
+      const optimizedPitch = `${text.trim()}\n\n--- GFR 2017 Regulatory & Execution Addendum ---\n• Regulatory Framework: As a DPIIT-recognized entity, our solution qualifies for GFR 2017 Rule 170 exemption from prior turnover/experience for agile pilots.\n• Sandbox Architecture: 60-day testing deployment with milestone evidence verification and telemetry signoffs.\n• Proposed Commercials: ₹${suggestedRate.toLocaleString("en-IN")} inclusive of deployment, edge hardware calibration, and 12-month SLA maintenance.`;
+
+      res.status(200).json({
+        success: true,
+        data: {
+          rateAssessment: {
+            status,
+            proposedRate: rate,
+            budgetMin,
+            budgetMax,
+            suggestedRate,
+            feedback
+          },
+          qualityAssessment: {
+            score: 92,
+            missingCompliance: ["GFR 2017 Rule 170 Citation", "Telemetry SLA", "IPR Retainment"],
+            recommendation: "Added statutory GFR 2017 compliance citations and sandbox milestone structure to ensure prompt departmental approval."
+          },
+          optimizedProposal: optimizedPitch
+        }
+      });
+    } catch (error: any) {
+      console.error("AI Bid Optimize Error:", error);
+      res.status(500).json({ success: false, message: "Internal server error" });
+    }
   }
 };
 

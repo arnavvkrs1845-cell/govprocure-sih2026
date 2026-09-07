@@ -32,4 +32,7 @@ router.put("/milestones/:id", pilotController.updateMilestone);
 // POST /api/pilots/:id/evaluate
 router.post("/:id/evaluate", pilotController.evaluatePilot);
 
+// POST /api/pilots/ai-optimize-bid
+router.post("/ai-optimize-bid", pilotController.optimizeBid);
+
 export { router as pilotRoutes };

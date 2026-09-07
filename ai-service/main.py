@@ -55,6 +55,7 @@ async def root():
             "docs": "/docs",
             "health": "/health",
             "matching": "/api/match",
+            "ai": "/api/ai",
             "recommendation": "/api/recommend",
             "analytics": "/api/analytics",
         },
@@ -73,6 +74,7 @@ async def health_check():
 
 # Include Routers
 app.include_router(matching_router, prefix="/api/match", tags=["Matching"])
+app.include_router(matching_router, prefix="/api/ai", tags=["AI Matching & Copilot"])
 app.include_router(recommendation_router, prefix="/api/recommend", tags=["Recommendations"])
 app.include_router(analytics_router, prefix="/api/analytics", tags=["Analytics"])
 
@@ -80,4 +82,3 @@ app.include_router(analytics_router, prefix="/api/analytics", tags=["Analytics"]
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run("main:app", host=settings.HOST, port=settings.PORT, reload=settings.DEBUG)
-

@@ -1,10 +1,11 @@
 # Matching Routes — FastAPI router for AI matching endpoints
 # GovProcure AI Service
 
-from typing import List
+from typing import List, Dict, Any, Optional
 from fastapi import APIRouter, HTTPException, status
+from pydantic import BaseModel, Field
 from ..models.matching import (
-    MatchRequest,
+    MatchRequest as CoreMatchRequest,
     MatchResponse,
     ChallengeInput,
     StartupSolutionInput,
@@ -12,12 +13,13 @@ from ..models.matching import (
     FreeTextMatchRequest,
 )
 from ..services.matching_service import matching_service
+from app.services.tender_ai import calculate_match_score, optimize_startup_bid
 
 router = APIRouter()
 
 
 @router.post("", response_model=MatchResponse, summary="Match candidate startups to a government challenge")
-async def match_challenge(request: MatchRequest):
+async def match_challenge(request: CoreMatchRequest):
     """
     Ranks startup solutions against a specific government challenge using multi-factor NLP scoring:
     - 50% Semantic similarity (TF-IDF Cosine Similarity)
@@ -78,3 +80,47 @@ async def match_free_text(request: FreeTextMatchRequest):
     )
 
 
+# --- Dual Portal & Tender Copilot Endpoints ---
+
+class DirectMatchRequest(BaseModel):
+    challenge: Dict[str, Any]
+    startups: List[Dict[str, Any]]
+
+class OptimizeBidRequest(BaseModel):
+    challenge: Dict[str, Any]
+    proposedRate: float = Field(..., gt=0)
+    proposalText: str
+
+@router.post("/match", summary="Rank startups against challenge specs")
+async def match_startups(request: DirectMatchRequest):
+    """
+    Ranks startups against a government challenge using semantic matching,
+    domain filtering, and DPIIT verification weightings.
+    """
+    try:
+        results = []
+        for startup in request.startups:
+            score_data = calculate_match_score(request.challenge, startup)
+            results.append(score_data)
+        
+        results.sort(key=lambda x: x["matchScore"], reverse=True)
+        return {"success": True, "count": len(results), "matches": results}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.post("/optimize-bid", summary="AI Tender Copilot for Startups")
+async def optimize_bid(request: OptimizeBidRequest):
+    """
+    AI Copilot for Startups:
+    Analyzes proposed rate and proposal text against government tender specs,
+    providing actionable pricing advice and a high-compliance proposal pitch.
+    """
+    try:
+        analysis = optimize_startup_bid(
+            challenge=request.challenge,
+            proposed_rate=request.proposedRate,
+            proposal_text=request.proposalText
+        )
+        return {"success": True, "data": analysis}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
