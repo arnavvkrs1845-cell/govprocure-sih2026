@@ -21,8 +21,6 @@
   - Validated live endpoint `http://localhost:3000/dashboard/department` and proxied `http://localhost:3000/api/analytics/overview` (HTTP 200).
 - **Session Transcript Export (`docs/FULL_CHAT_HISTORY.md` & `docs/full_chat_history.html`):**
   - Generated complete, readable Markdown and standalone HTML transcripts of the entire development conversation for team sharing.
-- **Cross-Laptop Agent Handoff Specification (`HANDOFF.md` & `docs/HANDOFF.md`):**
-  - Authored comprehensive zero-setup onboarding documentation, architectural blueprint, pre-seeded judge credentials, and next development steps for seamless handover to an incoming agent on another machine.
 
 ### [2026-09-07] — Institutional UI Polish & Startup Fast-Track Registration Engine
 
