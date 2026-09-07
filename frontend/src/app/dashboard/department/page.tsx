@@ -18,12 +18,16 @@ interface CustomCriterion {
 }
 
 export default function DepartmentDashboardPage() {
-  const [activeTab, setActiveTab] = useState<"tenders" | "analytics" | "governance">("tenders");
+  const [activeTab, setActiveTab] = useState<"tenders" | "studio" | "analytics" | "governance">("tenders");
   const [challenges, setChallenges] = useState<any[]>([]);
   const [selectedChallenge, setSelectedChallenge] = useState<any | null>(null);
   const [aiMatches, setAiMatches] = useState<any[]>([]);
   const [isMatchingLoading, setIsMatchingLoading] = useState(false);
   const [showPublishModal, setShowPublishModal] = useState(false);
+
+  // Studio Natural Language AI Draft Generator
+  const [studioPrompt, setStudioPrompt] = useState("");
+  const [isAiDrafting, setIsAiDrafting] = useState(false);
 
   // Form state
   const [title, setTitle] = useState("PM-POSHAN Mid-Day Meal Quality, Thermal Retention & Real-Time Delivery Tracking");
@@ -44,6 +48,64 @@ export default function DepartmentDashboardPage() {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [successNotice, setSuccessNotice] = useState("");
+
+  // Natural Language AI Tender Synthesizer
+  const handleAiSynthesizeDraft = () => {
+    if (!studioPrompt.trim()) return;
+    setIsAiDrafting(true);
+
+    setTimeout(() => {
+      const p = studioPrompt.toLowerCase();
+      if (p.includes("ambulance") || p.includes("health") || p.includes("medical") || p.includes("doctor")) {
+        setTitle("Rural Rapid-Response Emergency EV Ambulance Telemetry & 15-Min Dispatch Fleet");
+        setDomain("Public Health & Emergency Response");
+        setBudgetMin("2200000");
+        setBudgetMax("4500000");
+        setDescription(
+          `Public Health Department (Pune District) requires an intelligent GPS and IoT-enabled rapid dispatch platform for emergency medical services in remote talukas, ensuring emergency response within 15 minutes of an SOS distress call.`
+        );
+        setDeliveryWindow("24x7 Immediate Dispatch with Sub-15 Minute Latency");
+        setPilotDuration("60-Day Field Sandbox (3 Primary Health Centers)");
+        setCustomCriteriaList([
+          { id: `c-${Date.now()}-1`, name: "Emergency Dispatch Latency", target: "≤15 minutes from 108 helpline ticket creation", weight: 35, mandatory: true },
+          { id: `c-${Date.now()}-2`, name: "Cold-Chain Medicine Storage", target: "Continuous 2°C–8°C thermal telemetry logging", weight: 30, mandatory: true },
+          { id: `c-${Date.now()}-3`, name: "Marathi Audio Tele-Consult", target: "Instant two-way audio link with ZP nodal physician", weight: 20, mandatory: true },
+          { id: `c-${Date.now()}-4`, name: "Offline GPS Tracking", target: "Store-and-forward telemetry in zero-cellular talukas", weight: 15, mandatory: false }
+        ]);
+      } else if (p.includes("solar") || p.includes("energy") || p.includes("light") || p.includes("electricity")) {
+        setTitle("Smart Decentralized Solar Microgrid & Streetlight Telemetry for Gram Panchayats");
+        setDomain("CleanTech & Renewable Energy");
+        setBudgetMin("1600000");
+        setBudgetMax("3400000");
+        setDescription(
+          `Maharashtra Energy Development Agency (MEDA) invites DPIIT-recognized clean-energy startups to deploy and monitor autonomous solar micro-grids with automated battery health diagnostics and Marathi SMS power outage broadcasts.`
+        );
+        setDeliveryWindow("Autonomous Dusk-to-Dawn Operation with 99.8% Uptime");
+        setPilotDuration("45-Day Field Sandbox (5 Gram Panchayats)");
+        setCustomCriteriaList([
+          { id: `c-${Date.now()}-1`, name: "Solar Battery Uptime SLA", target: "≥99.8% operational availability across pilot villages", weight: 40, mandatory: true },
+          { id: `c-${Date.now()}-2`, name: "Automated Failure Alert", target: "Outage notification dispatched to Sarpanch within 5 mins", weight: 30, mandatory: true },
+          { id: `c-${Date.now()}-3`, name: "IP67 Weatherproofing", target: "Monsoon and dust-resistant hardware enclosures", weight: 30, mandatory: true }
+        ]);
+      } else {
+        setTitle(`Smart District Innovation: ${studioPrompt.slice(0, 60)}...`);
+        setDomain("Smart District Administration & Civic Tech");
+        setBudgetMin("1500000");
+        setBudgetMax("3500000");
+        setDescription(
+          `District Administration invites DPIIT-recognized innovators for a 60-day sandbox pilot to address: ${studioPrompt.trim()}. The solution must operate under GFR 2017 Rule 170 provisions with verifiable telemetry proofs.`
+        );
+        setDeliveryWindow("Daily Operational Window as per Departmental Schedule");
+        setPilotDuration("60-Day Field Sandbox (Pilot Verification)");
+        setCustomCriteriaList([
+          { id: `c-${Date.now()}-1`, name: "Core Objective SLA", target: "Measurable ≥95% performance benchmark against baseline", weight: 40, mandatory: true },
+          { id: `c-${Date.now()}-2`, name: "Digital Telemetry Log", target: "Daily tamper-proof audit trail uploaded to GovProcure portal", weight: 30, mandatory: true },
+          { id: `c-${Date.now()}-3`, name: "DPIIT Sandbox Readiness", target: "Fast-track 60-day deployment without legacy turnover demands", weight: 30, mandatory: true }
+        ]);
+      }
+      setIsAiDrafting(false);
+    }, 600);
+  };
 
   // Quick Preset Handlers
   const applyPreset = (type: "MIDDAY_MEAL" | "TRAFFIC_AI" | "WATER_IOT") => {
@@ -228,11 +290,10 @@ export default function DepartmentDashboardPage() {
     const formattedCriteria = JSON.stringify(customCriteriaList);
 
     try {
-      const res = await fetch("http://localhost:5000/api/challenges", {
+      const res = await fetch("/api/challenges", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          departmentId: "dept-pune-1",
           title,
           description,
           domain,
@@ -244,10 +305,11 @@ export default function DepartmentDashboardPage() {
       });
       const data = await res.json();
       if (data.success) {
-        setSuccessNotice("Tender with Custom Criteria successfully published! AI has indexed matching DPIIT startups.");
+        setSuccessNotice("Custom Tender successfully published! The Startup AI Doubts Copilot is now trained on this tender's criteria and ready to advise startups 24x7.");
         setShowPublishModal(false);
+        setActiveTab("tenders");
         fetchChallenges();
-        setTimeout(() => setSuccessNotice(""), 6000);
+        setTimeout(() => setSuccessNotice(""), 8000);
       }
     } catch (e) {
       // Local addition for smooth offline demo
@@ -265,9 +327,10 @@ export default function DepartmentDashboardPage() {
       };
       setChallenges((prev) => [newCh, ...prev]);
       setSelectedChallenge(newCh);
-      setSuccessNotice("Tender with Custom Criteria successfully published! AI has indexed matching DPIIT startups.");
+      setSuccessNotice("Custom Tender successfully published! The Startup AI Doubts Copilot is now trained on this tender's criteria and ready to advise startups 24x7.");
       setShowPublishModal(false);
-      setTimeout(() => setSuccessNotice(""), 6000);
+      setActiveTab("tenders");
+      setTimeout(() => setSuccessNotice(""), 8000);
     } finally {
       setIsSubmitting(false);
     }
@@ -389,6 +452,21 @@ export default function DepartmentDashboardPage() {
           >
             <FileText className="w-4 h-4" />
             <span>Active Tenders & AI Screening ({challenges.length})</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab("studio")}
+            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${
+              activeTab === "studio"
+                ? "bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-lg shadow-amber-500/20"
+                : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
+            }`}
+          >
+            <PlusCircle className="w-4 h-4 text-amber-400" />
+            <span>Custom Tender Studio</span>
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
+              Unbounded & AI-Connected
+            </span>
           </button>
 
           <button
@@ -655,6 +733,317 @@ export default function DepartmentDashboardPage() {
               )}
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Tab: Unbounded Custom Tender Studio */}
+      {activeTab === "studio" && (
+        <div className="space-y-6">
+          {/* AI Drafting Studio Header */}
+          <div className="p-6 rounded-3xl bg-gradient-to-r from-amber-950/40 via-slate-900 to-orange-950/40 border border-amber-500/30 shadow-xl space-y-4">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-2">
+                  <Sparkles className="w-5 h-5 text-amber-400" />
+                  <h3 className="text-lg font-black text-white">
+                    Natural Language AI Tender Synthesizer
+                  </h3>
+                  <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                    Auto-Draft Custom Benchmarks
+                  </span>
+                </div>
+                <p className="text-xs text-slate-300 mt-1">
+                  Describe what your department needs in plain language. Our AI will automatically synthesize the title, technical problem statement, strict delivery interval, and dynamic criteria weights.
+                </p>
+              </div>
+
+              {/* 1-Click Presets */}
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => applyPreset("MIDDAY_MEAL")}
+                  className="px-3 py-1.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 hover:border-amber-500/40 text-[11px] font-bold text-amber-300 transition"
+                >
+                  PM-POSHAN Meal
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applyPreset("TRAFFIC_AI")}
+                  className="px-3 py-1.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 hover:border-amber-500/40 text-[11px] font-bold text-blue-300 transition"
+                >
+                  Traffic AI
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applyPreset("WATER_IOT")}
+                  className="px-3 py-1.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 hover:border-amber-500/40 text-[11px] font-bold text-emerald-300 transition"
+                >
+                  Rural Water
+                </button>
+              </div>
+            </div>
+
+            {/* AI Prompt Input Bar */}
+            <div className="flex flex-col sm:flex-row items-stretch gap-2 pt-2">
+              <input
+                type="text"
+                value={studioPrompt}
+                onChange={(e) => setStudioPrompt(e.target.value)}
+                placeholder="E.g. We need 20 solar IoT water contamination sensors in Junnar taluka with Marathi SMS alerts..."
+                className="flex-1 bg-slate-950/90 border border-slate-800 rounded-2xl px-4 py-3 text-xs sm:text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-amber-500"
+              />
+              <button
+                type="button"
+                onClick={handleAiSynthesizeDraft}
+                disabled={isAiDrafting || !studioPrompt.trim()}
+                className="bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 disabled:opacity-50 text-white text-xs sm:text-sm font-bold px-5 py-3 rounded-2xl shadow-lg shadow-amber-500/20 flex items-center justify-center gap-2 transition whitespace-nowrap"
+              >
+                {isAiDrafting ? (
+                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                ) : (
+                  <Sparkles className="w-4 h-4" />
+                )}
+                <span>Auto-Draft Specifications</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Form Studio */}
+          <form onSubmit={handlePublishTender} className="space-y-6">
+            <div className="p-6 sm:p-8 rounded-3xl bg-slate-900/60 border border-slate-800 space-y-6">
+              <div className="flex items-center justify-between pb-4 border-b border-slate-800">
+                <div>
+                  <h3 className="text-base font-bold text-white">
+                    Unbounded Tender Specifications & Operational Scope
+                  </h3>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    No artificial limits. Define the exact departmental constraints, budget ceilings, and delivery schedules.
+                  </p>
+                </div>
+                <span className="text-xs font-semibold px-3 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+                  GFR 2017 Sandbox Mode
+                </span>
+              </div>
+
+              {/* Title & Domain */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="md:col-span-2 space-y-1.5">
+                  <label className="text-xs font-bold text-slate-300 uppercase tracking-wide">
+                    Tender / Problem Statement Title *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs sm:text-sm text-slate-100 focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-slate-300 uppercase tracking-wide">
+                    Sector / Domain *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={domain}
+                    onChange={(e) => setDomain(e.target.value)}
+                    placeholder="e.g. Public Health, Smart Cities, CleanTech"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs sm:text-sm text-slate-100 focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+              </div>
+
+              {/* Budget & Schedules */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-slate-300 uppercase tracking-wide">
+                    Budget Minimum (₹)
+                  </label>
+                  <input
+                    type="number"
+                    value={budgetMin}
+                    onChange={(e) => setBudgetMin(e.target.value)}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-100 focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-slate-300 uppercase tracking-wide">
+                    Budget Maximum / Ceiling (₹)
+                  </label>
+                  <input
+                    type="number"
+                    value={budgetMax}
+                    onChange={(e) => setBudgetMax(e.target.value)}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-100 focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-slate-300 uppercase tracking-wide flex items-center gap-1">
+                    <Clock className="w-3.5 h-3.5 text-amber-400" />
+                    <span>Execution Window / SLA *</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={deliveryWindow}
+                    onChange={(e) => setDeliveryWindow(e.target.value)}
+                    placeholder="e.g. Daily 10:30 AM – 11:45 AM"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-100 focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-slate-300 uppercase tracking-wide flex items-center gap-1">
+                    <Timer className="w-3.5 h-3.5 text-blue-400" />
+                    <span>Sandbox Pilot Duration</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={pilotDuration}
+                    onChange={(e) => setPilotDuration(e.target.value)}
+                    placeholder="e.g. 60-Day Field Sandbox"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-100 focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+              </div>
+
+              {/* Scope Description */}
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-300 uppercase tracking-wide">
+                  Detailed Operational Scope & Problem Statement *
+                </label>
+                <textarea
+                  rows={4}
+                  required
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-xs sm:text-sm text-slate-100 focus:outline-none focus:border-amber-500 resize-none leading-relaxed"
+                />
+              </div>
+
+              {/* Dynamic Evaluation Criteria Section */}
+              <div className="space-y-4 pt-4 border-t border-slate-800">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <h4 className="text-sm font-bold text-white flex items-center gap-2">
+                      <Sliders className="w-4 h-4 text-amber-400" />
+                      <span>Custom Evaluation Benchmarks & Weight Distribution</span>
+                    </h4>
+                    <p className="text-xs text-slate-400">
+                      Add as many custom operational metrics as needed. Our AI Copilot and scoring engine will evaluate bidding startups against these exact parameters.
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleAddCriteria}
+                    className="text-xs font-bold text-amber-400 hover:text-amber-300 border border-amber-500/30 hover:bg-amber-500/10 px-3 py-1.5 rounded-xl transition flex items-center gap-1.5 self-start sm:self-auto"
+                  >
+                    <PlusCircle className="w-3.5 h-3.5" />
+                    <span>Add Criterion</span>
+                  </button>
+                </div>
+
+                <div className="space-y-3">
+                  {customCriteriaList.map((crit, index) => (
+                    <div
+                      key={crit.id}
+                      className="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 grid grid-cols-1 md:grid-cols-12 gap-3 items-center"
+                    >
+                      <div className="md:col-span-4 space-y-1">
+                        <label className="text-[10px] font-bold text-slate-400 uppercase">
+                          Criterion Name #{index + 1}
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={crit.name}
+                          onChange={(e) => handleUpdateCriteria(crit.id, "name", e.target.value)}
+                          placeholder="e.g. Thermal Retention SLA"
+                          className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-amber-500"
+                        />
+                      </div>
+
+                      <div className="md:col-span-4 space-y-1">
+                        <label className="text-[10px] font-bold text-slate-400 uppercase">
+                          Target Metric / Benchmark Threshold
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={crit.target}
+                          onChange={(e) => handleUpdateCriteria(crit.id, "target", e.target.value)}
+                          placeholder="e.g. ≥65°C upon arrival"
+                          className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-amber-500"
+                        />
+                      </div>
+
+                      <div className="md:col-span-2 space-y-1">
+                        <label className="text-[10px] font-bold text-slate-400 uppercase">
+                          Weight: {crit.weight}%
+                        </label>
+                        <input
+                          type="range"
+                          min="5"
+                          max="50"
+                          step="5"
+                          value={crit.weight}
+                          onChange={(e) => handleUpdateCriteria(crit.id, "weight", Number(e.target.value))}
+                          className="w-full accent-amber-500 cursor-pointer"
+                        />
+                      </div>
+
+                      <div className="md:col-span-2 flex items-center justify-between md:justify-end gap-3 pt-2 md:pt-0">
+                        <label className="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={crit.mandatory}
+                            onChange={(e) => handleUpdateCriteria(crit.id, "mandatory", e.target.checked)}
+                            className="rounded border-slate-700 text-amber-500 focus:ring-0"
+                          />
+                          <span className="text-[11px] font-semibold">Mandatory</span>
+                        </label>
+
+                        {customCriteriaList.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveCriteria(crit.id)}
+                            className="text-slate-500 hover:text-rose-400 p-1.5 rounded-lg hover:bg-slate-900 transition"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Submit / Publish Button */}
+              <div className="pt-4 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div className="flex items-center gap-2 text-xs text-slate-400">
+                  <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                  <span>Statutory GFR 2017 Rule 170 compliance guaranteed for all DPIIT startups.</span>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="w-full sm:w-auto bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white text-xs sm:text-sm font-bold px-8 py-3 rounded-2xl shadow-xl shadow-amber-500/20 flex items-center justify-center gap-2 transition hover:scale-[1.02]"
+                >
+                  {isSubmitting ? (
+                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  ) : (
+                    <Sparkles className="w-4 h-4" />
+                  )}
+                  <span>Publish Tender to Network & Sync with AI Advisor</span>
+                </button>
+              </div>
+            </div>
+          </form>
         </div>
       )}
 

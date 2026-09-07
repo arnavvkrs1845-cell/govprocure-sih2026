@@ -409,10 +409,10 @@ export const pilotController = {
   },
 
   // POST /api/pilots/startup-advisor
-  // Dedicated Startup AI Advisor answering any doubts regarding tenders, legal rules, and competing with giants
+  // Omniscient Startup AI Advisor connected with live custom tenders & Gemini API
   async askStartupAdvisor(req: Request, res: Response) {
     try {
-      const { question, context } = req.body;
+      const { question, context, geminiApiKey } = req.body;
 
       if (!question || typeof question !== "string" || question.trim().length === 0) {
         return res.status(400).json({ success: false, message: "Question is required" });
@@ -420,15 +420,165 @@ export const pilotController = {
 
       const q = question.toLowerCase();
 
-      // Intelligent Contextual Knowledge Base & Advisor Engine
-      let topic = "General Procurement & Growth";
-      let legalCitation = "General Financial Rules (GFR) 2017 Rule 170 & DPIIT Notification G.S.R. 127(E)";
+      // 1. Fetch all live active tenders from the database to inject into AI context
+      const liveChallenges = await prisma.challenge.findMany({
+        where: { status: "open" },
+        include: { department: true }
+      });
+
+      // Build comprehensive context of all active & custom departmental tenders
+      const formattedTendersList = liveChallenges.map((ch, idx) => {
+        let criteriaSummary = ch.evaluationCriteria || "Standard evaluation";
+        try {
+          if (ch.evaluationCriteria && (ch.evaluationCriteria.startsWith("[") || ch.evaluationCriteria.startsWith("{"))) {
+            const parsed = JSON.parse(ch.evaluationCriteria);
+            if (Array.isArray(parsed)) {
+              criteriaSummary = parsed.map((c: any) => `${c.name}: ${c.target} (Weight: ${c.weight}%, Mandatory: ${c.mandatory ? 'Yes' : 'No'})`).join("; ");
+            }
+          }
+        } catch (e) {}
+
+        return `[Tender ${idx + 1}]
+ID: ${ch.id}
+Title: ${ch.title}
+Department: ${ch.department?.deptName || 'Govt Department'} (District: ${ch.department?.district || 'Maharashtra'})
+Domain: ${ch.domain}
+Budget: ₹${ch.budgetMin.toLocaleString('en-IN')} - ₹${ch.budgetMax.toLocaleString('en-IN')}
+Execution Requirements / Delivery Window: ${ch.requirements || 'Standard 60-day sandbox pilot'}
+Evaluation Criteria & Benchmarks: ${criteriaSummary}`;
+      }).join("\n\n");
+
+      // 2. Try Calling Real Google Gemini API if key is available
+      const activeGeminiKey = geminiApiKey || process.env.GEMINI_API_KEY;
+      if (activeGeminiKey) {
+        try {
+          const geminiPrompt = `You are GovProcure Gemini, an omniscient AI procurement mentor and startup advisor for DPIIT-recognized tech startups dealing with the Government of Maharashtra.
+You have real-time access to all currently published departmental tenders and custom criteria in the system:
+${formattedTendersList}
+
+The startup founder is asking:
+"${question}"
+
+Provide a comprehensive, authoritative, strategic, and practical answer. If they ask about any specific tender or criteria, cite the exact requirements and evaluation weights from the active tenders above. If they ask about growth, beating big brands, legal rules (GFR 2017 Rule 170), pricing, or fundraising, give executive-level guidance.
+
+You MUST respond strictly in valid JSON format with the following keys:
+{
+  "topic": "Brief 3-6 word topic heading",
+  "legalCitation": "Relevant statutory act, rule, or circular (e.g. GFR 2017 Rule 170(i), DoE Order F.20/2/2014-PPD, FSSAI Act 2006, etc.)",
+  "answer": "Clear, detailed, authoritative executive explanation answering their question directly (3-6 sentences)",
+  "tacticalSteps": ["Actionable step 1", "Actionable step 2", "Actionable step 3", "Actionable step 4"],
+  "redFlagsToAvoid": ["Pitfall 1 to avoid", "Pitfall 2 to avoid"],
+  "suggestedFollowUps": ["Follow-up question 1", "Follow-up question 2", "Follow-up question 3"]
+}`;
+
+          const geminiRes = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${activeGeminiKey}`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: geminiPrompt }] }],
+                generationConfig: { responseMimeType: "application/json", temperature: 0.2 }
+              })
+            }
+          );
+
+          if (geminiRes.ok) {
+            const geminiData: any = await geminiRes.json();
+            const rawText = geminiData.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (rawText) {
+              const parsedGemini = JSON.parse(rawText);
+              return res.status(200).json({
+                success: true,
+                source: "gemini-api",
+                data: {
+                  question,
+                  topic: parsedGemini.topic || "AI Procurement Intelligence",
+                  legalCitation: parsedGemini.legalCitation || "GFR 2017 Rule 170",
+                  answer: parsedGemini.answer,
+                  tacticalSteps: parsedGemini.tacticalSteps || [],
+                  redFlagsToAvoid: parsedGemini.redFlagsToAvoid || [],
+                  suggestedFollowUps: parsedGemini.suggestedFollowUps || [],
+                  timestamp: new Date().toISOString()
+                }
+              });
+            }
+          }
+        } catch (geminiError) {
+          console.warn("Direct Gemini API call failed or timed out, falling back to local reasoning engine:", geminiError);
+        }
+      }
+
+      // 3. Fallback Advanced Contextual Reasoning Engine (Works with Live Custom Tenders)
+      let topic = "General Procurement & Startup Growth";
+      let legalCitation = "General Financial Rules (GFR) 2017 Rule 170 • DPIIT Notification G.S.R. 127(E)";
       let answer = "";
       let tacticalSteps: string[] = [];
       let redFlagsToAvoid: string[] = [];
       let suggestedFollowUps: string[] = [];
 
-      if (q.includes("mid day") || q.includes("mid-day") || q.includes("meal") || q.includes("poshan") || q.includes("food") || q.includes("temperature") || q.includes("thermal")) {
+      // Check if user's question references any active tender from the live database using scored match
+      let bestMatch: any = null;
+      let highestScore = 0;
+
+      for (const ch of liveChallenges) {
+        let score = 0;
+        const titleLower = ch.title.toLowerCase();
+        const domainLower = ch.domain.toLowerCase();
+
+        // Exact substring match gives high weight
+        if (q.includes(titleLower) || titleLower.includes(q)) score += 50;
+
+        // Token overlap
+        const titleTokens = titleLower.split(/\s+/).filter((t: string) => t.length > 3);
+        for (const token of titleTokens) {
+          if (q.includes(token)) score += 10;
+        }
+
+        const domainTokens = domainLower.split(/\s+/).filter((t: string) => t.length > 3);
+        for (const token of domainTokens) {
+          if (q.includes(token)) score += 5;
+        }
+
+        if (score > highestScore) {
+          highestScore = score;
+          bestMatch = ch;
+        }
+      }
+
+      const matchedChallenge = highestScore >= 10 ? bestMatch : null;
+
+      if (matchedChallenge) {
+        topic = `Active Tender Advisory: ${matchedChallenge.title.slice(0, 45)}...`;
+        legalCitation = "GFR 2017 Rule 170 • Departmental Procurement Guidelines";
+        
+        let criteriaListText = "Innovation (30%), Technical Feasibility (30%), Cost (20%), DPIIT Readiness (20%)";
+        try {
+          if (matchedChallenge.evaluationCriteria && (matchedChallenge.evaluationCriteria.startsWith("[") || matchedChallenge.evaluationCriteria.startsWith("{"))) {
+            const parsed = JSON.parse(matchedChallenge.evaluationCriteria);
+            if (Array.isArray(parsed)) {
+              criteriaListText = parsed.map((c: any) => `${c.name}: ${c.target} (${c.weight}%)`).join(", ");
+            }
+          }
+        } catch (e) {}
+
+        answer = `Regarding your doubt on "${matchedChallenge.title}": Published by ${matchedChallenge.department?.deptName || 'the department'}, this tender has an allocated budget bracket of ₹${(matchedChallenge.budgetMin / 100000).toFixed(1)}L – ₹${(matchedChallenge.budgetMax / 100000).toFixed(1)}L. The department specifies execution constraints: "${matchedChallenge.requirements || '60-day sandbox pilot'}". The evaluation criteria specifically weighs: ${criteriaListText}.`;
+        tacticalSteps = [
+          `Quote your commercial offer within the budget ceiling (₹${(matchedChallenge.budgetMin / 100000).toFixed(1)}L - ₹${(matchedChallenge.budgetMax / 100000).toFixed(1)}L) using our AI Tender Copilot to maximize technical-financial scoring.`,
+          `Address each custom criterion specifically in your proposal: ${criteriaListText}.`,
+          `Highlight your compliance with the execution delivery window: "${matchedChallenge.requirements || 'Strict SLA'}".`,
+          `Attach your active DPIIT Recognition Certificate to Technical Envelope A to claim mandatory statutory exemption from Earnest Money Deposit (EMD).`
+        ];
+        redFlagsToAvoid = [
+          "Do not submit non-compliant quotes above the maximum budget ceiling, as departmental finance software flags them for automatic rejection.",
+          "Ensure digital proof / telemetry telemetry is cited for each mandatory evaluation criterion."
+        ];
+        suggestedFollowUps = [
+          `How can our startup beat large incumbents on "${matchedChallenge.title}"?`,
+          `What exact milestone proofs does ${matchedChallenge.department?.deptName || 'the department'} require for payment signoff?`,
+          "How do we cite GFR 2017 Rule 170 to waive EMD for this tender?"
+        ];
+      } else if (q.includes("mid day") || q.includes("mid-day") || q.includes("meal") || q.includes("poshan") || q.includes("food") || q.includes("temperature") || q.includes("thermal")) {
         topic = "PM-POSHAN Mid-Day Meal Quality & Telemetry Compliance";
         legalCitation = "FSSAI Food Safety Act 2006 • PM-POSHAN Operational Guidelines Sec 4.2 • GFR Rule 170(i)";
         answer = "For the PM-POSHAN Mid-Day Meal tender, Pune ZP prioritizes food safety, thermal retention (≥65°C upon delivery), and nutritional standards (min 450 kcal / 12g protein). Because you are competing against large catering monopolies like Sodexo or Compass Group, your competitive moat is real-time IoT digital probe telemetry and localized taluka-level cloud kitchens.";
@@ -505,28 +655,29 @@ export const pilotController = {
           "How do we scale from 1 pilot school/junction to statewide contracts?"
         ];
       } else {
-        topic = "Procurement Strategy & Startup Growth Acceleration";
-        legalCitation = "DPIIT Startup India Procurement Framework • Maharashtra State Innovative Startup Policy 2018";
-        answer = `Regarding your query: "${question}" — as a DPIIT-recognized startup in public procurement, your primary goal is converting short-term departmental problem statements into recurring government commercial contracts. By leveraging GFR 2017 sandbox provisions, you bypass legacy tender red tape and validate your solution directly in live municipal environments.`;
+        topic = "Omniscient Startup Advisory & Public Sector Scaling";
+        legalCitation = "DPIIT Startup India Procurement Framework • GFR 2017 Rule 170";
+        answer = `Regarding your query: "${question}" — as an innovative startup in Maharashtra's public procurement ecosystem, your strategic key to growth is leveraging rapid sandbox pilots to validate your product directly with municipal nodal officers. Currently, there are ${liveChallenges.length} active government challenges in the network ready for DPIIT bids.`;
         tacticalSteps = [
-          "Review open problem statements under your domain (Smart Cities, CleanTech, Public Health) on the GovProcure startup dashboard.",
-          "Use our AI Tender Copilot to benchmark your proposed rate against the department's budget bracket before submitting your bid.",
-          "Prepare a 60-day testing roadmap divided into 3 measurable, objective milestone deliverables.",
-          "Highlight your local Maharashtra development advantage (faster support, vernacular Marathi language support, local taluka presence)."
+          "Explore active challenges across Smart Cities, CleanTech, Health, and Education on the GovProcure portal.",
+          "Quote within the defined departmental budget brackets using our AI Tender Copilot to maximize technical score.",
+          "Utilize GFR 2017 Rule 170 to legally waive upfront EMD deposits and turnover restrictions.",
+          "Structure every government deployment with digital IoT/edge telemetry to automate milestone approval and payment disbursement within 15 days."
         ];
         redFlagsToAvoid = [
-          "Do not bid on tenders outside your core technical competence; failed sandbox pilots negatively impact your DPIIT public procurement score.",
-          "Avoid vague deliverables; always commit to measurable KPIs (e.g., ≥99.5% uptime, ≤15 min alert latency)."
+          "Do not enter commercial negotiations without a locked technical scope and written milestone delivery timeline.",
+          "Avoid committing to legacy multi-year vendor lock-in; keep your technology stack modular and API-driven."
         ];
         suggestedFollowUps = [
-          "How do I use the AI Copilot to optimize my tender quote?",
-          "How can small startups win government contracts against Siemens or L&T?",
-          "What are the mandatory GFR 2017 Rule 170 compliance documents?"
+          "Show me all active government tenders in Pune and Maharashtra.",
+          "How do I cite GFR 2017 Rule 170 to waive EMD for tenders?",
+          "How can our small startup compete with Siemens or L&T?"
         ];
       }
 
       res.status(200).json({
         success: true,
+        source: "govprocure-engine",
         data: {
           question,
           topic,

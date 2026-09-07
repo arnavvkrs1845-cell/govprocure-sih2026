@@ -107,16 +107,28 @@ export const departmentController = {
         evaluationCriteria
       } = req.body;
 
-      if (!departmentId || !title || !description || !domain) {
+      if (!title || !description || !domain) {
         return res.status(400).json({
           success: false,
-          message: "Missing required fields (departmentId, title, description, domain)"
+          message: "Missing required fields (title, description, domain)"
         });
+      }
+
+      let resolvedDeptId = departmentId;
+      if (departmentId) {
+        const existingDept = await prisma.department.findUnique({ where: { id: departmentId } });
+        if (!existingDept) {
+          const firstDept = await prisma.department.findFirst();
+          if (firstDept) resolvedDeptId = firstDept.id;
+        }
+      } else {
+        const firstDept = await prisma.department.findFirst();
+        if (firstDept) resolvedDeptId = firstDept.id;
       }
 
       const challenge = await prisma.challenge.create({
         data: {
-          departmentId,
+          departmentId: resolvedDeptId,
           title,
           description,
           domain,

@@ -89,6 +89,20 @@ export default function StartupAiAdvisor() {
     scrollToBottom();
   }, [messages, isLoading]);
 
+  const [geminiApiKey, setGeminiApiKey] = useState("");
+  const [showKeyModal, setShowKeyModal] = useState(false);
+
+  useEffect(() => {
+    const saved = localStorage.getItem("govprocure_gemini_key");
+    if (saved) setGeminiApiKey(saved);
+  }, []);
+
+  const handleSaveKey = (key: string) => {
+    setGeminiApiKey(key);
+    localStorage.setItem("govprocure_gemini_key", key);
+    setShowKeyModal(false);
+  };
+
   const handleAsk = async (questionText: string) => {
     const q = questionText.trim();
     if (!q || isLoading) return;
@@ -108,7 +122,7 @@ export default function StartupAiAdvisor() {
       const res = await fetch("http://localhost:3000/api/pilots/startup-advisor", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: q })
+        body: JSON.stringify({ question: q, geminiApiKey })
       });
 
       const json = await res.json();
@@ -191,14 +205,63 @@ export default function StartupAiAdvisor() {
             </p>
           </div>
 
-          <button
-            onClick={handleResetChat}
-            className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-200 border border-slate-800 hover:border-slate-700 bg-slate-900/60 px-3 py-1.5 rounded-xl transition self-start lg:self-center"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>Reset Chat</span>
-          </button>
+          <div className="flex items-center gap-2 self-start lg:self-center">
+            <button
+              onClick={() => setShowKeyModal(!showKeyModal)}
+              className="flex items-center gap-1.5 text-xs text-cyan-300 hover:text-cyan-200 border border-cyan-500/40 bg-cyan-950/40 px-3 py-1.5 rounded-xl transition"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
+              <span>{geminiApiKey ? "Gemini Key Active" : "Connect Gemini Key (Optional)"}</span>
+            </button>
+
+            <button
+              onClick={handleResetChat}
+              className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-200 border border-slate-800 hover:border-slate-700 bg-slate-900/60 px-3 py-1.5 rounded-xl transition"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Reset Chat</span>
+            </button>
+          </div>
         </div>
+
+        {/* Optional Gemini Key Input Drawer */}
+        {showKeyModal && (
+          <div className="mt-4 p-4 rounded-2xl bg-slate-950 border border-cyan-500/30 space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-cyan-300 flex items-center gap-1.5">
+                <Sparkles className="w-4 h-4 text-cyan-400" />
+                <span>Custom Google Gemini API Key</span>
+              </span>
+              <span className="text-[11px] text-slate-400">Optional • Zero-Setup Engine Active by Default</span>
+            </div>
+            <p className="text-[11px] text-slate-400">
+              By default, GovProcure runs an integrated institutional procurement knowledge engine. If you want direct live Google Gemini 1.5 Flash generation, paste your Gemini API key below:
+            </p>
+            <div className="flex items-center gap-2">
+              <input
+                type="password"
+                placeholder="AIzaSy..."
+                value={geminiApiKey}
+                onChange={(e) => setGeminiApiKey(e.target.value)}
+                className="flex-1 bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-cyan-500"
+              />
+              <button
+                onClick={() => handleSaveKey(geminiApiKey)}
+                className="bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold px-3 py-1.5 rounded-xl transition"
+              >
+                Save
+              </button>
+              {geminiApiKey && (
+                <button
+                  onClick={() => handleSaveKey("")}
+                  className="text-xs text-rose-400 hover:text-rose-300 border border-slate-800 px-2.5 py-1.5 rounded-xl"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Quick Question Chips */}
         <div className="mt-6 pt-4 border-t border-slate-800/80">

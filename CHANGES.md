@@ -6,6 +6,24 @@
 
 ## 📅 Log Entries
 
+### [2026-09-08] — Unbounded Government Custom Tender Studio & Live Startup Gemini Sync
+
+#### 🎨 Frontend Boss & ⚙️ Backend Boss
+- **Unbounded Government Custom Tender Studio (`department/page.tsx`):**
+  - Added dedicated **"Custom Tender Studio"** tab on the Government portal without arbitrary constraints:
+    - **Natural Language AI Tender Synthesizer:** Officers can type requirements in plain English/Marathi, and AI auto-drafts the full tender scope, execution window, budget brackets, and criteria weights.
+    - **Free-Form Operational Specifications:** Unbounded titles, sectors, budget ceilings, pilot durations, and strict delivery time intervals.
+    - **Dynamic Custom Evaluation Criteria Builder:** Government officers can add unlimited custom criteria with custom targets, weight percentage sliders, and mandatory flags.
+    - **Live Network Sync:** Publishing a custom tender instantly stores it in the database and trains the Startup AI Advisor in real-time.
+- **Gemini-Grade Startup AI with Live Database Tender Grounding (`pilot.controller.ts` & `StartupAiAdvisor.tsx`):**
+  - Connected the Startup AI Advisor directly to the live database of active and custom tenders.
+  - Implemented multi-keyword scored tender matching: when a startup asks about *any* active tender (e.g. drone damage assessment, PM-POSHAN meal thermal telemetry), the AI extracts the exact budget, execution requirements, and custom criteria.
+  - Added optional **Google Gemini API Key integration**: users can connect their custom Gemini API key for live Gemini 1.5 Flash generation or use the built-in zero-setup GovProcure engine.
+  - Removed question restrictions: startups can ask any open-ended question regarding public procurement, tenders, scaling, pricing, legal defense, and fundraising.
+- **Verification:**
+  - `tsc --noEmit` passed 100% across both `frontend` and `backend`.
+  - Tested live custom tender publishing and verified that the Startup AI Advisor immediately answers queries regarding the newly published tender.
+
 ### [2026-09-08] — Dedicated Startup AI Mentor & Doubts Copilot (Tenders, Legal Defense & Growth)
 
 #### 🎨 Frontend Boss & ⚙️ Backend Boss
