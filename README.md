@@ -20,17 +20,15 @@ GovProcure is a unified digital platform that bridges the gap between government
 
 ---
 
-## 🏗️ Architecture
+## 🏗️ Architecture (Hackathon Edition)
 
 | Layer | Technology |
 |-------|-----------|
-| Frontend | Next.js 14 (App Router) + TypeScript + Tailwind CSS + shadcn/ui |
+| Frontend | Next.js 14 (App Router) + TypeScript + Tailwind CSS |
 | Backend API | Node.js + Express + TypeScript + Prisma ORM |
-| AI/ML Service | Python + FastAPI + NLTK |
-| Database | PostgreSQL 16 + Redis |
-| Search | MeiliSearch |
-| Auth | JWT + Passport.js + bcrypt |
-| CI/CD | GitHub Actions |
+| AI Service | Python + FastAPI + NLTK (Lightweight NLP) |
+| Database | SQLite (Zero-Setup for fast development) |
+| Auth | JWT + bcrypt |
 
 ---
 
@@ -41,8 +39,7 @@ govprocure/
 ├── frontend/          # Next.js 14 App (TypeScript)
 ├── backend/           # Node.js + Express API (TypeScript)
 ├── ai-service/        # Python FastAPI (NLP matching)
-├── docs/              # Documentation
-└── infra/             # Infrastructure configs
+├── docs/              # Hackathon Survival Guide & Implementation Plan
 ```
 
 ---
@@ -53,8 +50,6 @@ govprocure/
 
 - Node.js >= 20.x
 - Python >= 3.11
-- PostgreSQL >= 16
-- Redis >= 7
 - Git
 
 ### Setup
@@ -64,28 +59,32 @@ govprocure/
 git clone https://github.com/arnavvkrs1845-cell/govprocure-sih2026.git
 cd govprocure-sih2026
 
-# Frontend
-cd frontend && npm install && npm run dev
+# Frontend (Terminal 1)
+cd frontend
+npm install
+npm run dev
 
-# Backend (new terminal)
-cd backend && npm install && npm run dev
+# Backend (Terminal 2)
+cd backend
+npm install
+npx prisma db push
+npm run dev
 
-# AI Service (new terminal)
-cd ai-service && pip install -r requirements.txt && uvicorn main:app --reload
+# AI Service (Terminal 3)
+cd ai-service
+pip install -r requirements.txt
+uvicorn main:app --reload
 ```
 
 ---
 
-## 👥 Team
+## 👥 Team (The Hackathon Trio)
 
 | Role | Responsibility |
 |------|---------------|
-| 🎨 Frontend Lead | Next.js app, UI pages, responsive design |
-| 🎨 Frontend + UI/UX | Design system, components, animations |
-| ⚙️ Backend Lead | Core API, auth, procurement workflow, DB |
-| ⚙️ Backend + DevOps | Modules, CI/CD, deployment |
-| 🤖 AI/ML Engineer | Matching engine, NLP, recommendations |
-| 📋 Full-Stack + PM | Integration, testing, docs, presentation |
+| 🎨 Frontend Boss | Next.js app, UI pages, responsive design, components |
+| ⚙️ Backend Boss | Core API, Auth, Database, Prisma ORM, Endpoints |
+| 🤖 AI/Integration Boss | FastAPI, NLTK matching engine, Python integration |
 
 ---
 
