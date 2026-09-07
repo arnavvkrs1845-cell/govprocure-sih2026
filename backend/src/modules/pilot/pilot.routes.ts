@@ -35,4 +35,7 @@ router.post("/:id/evaluate", pilotController.evaluatePilot);
 // POST /api/pilots/ai-optimize-bid
 router.post("/ai-optimize-bid", pilotController.optimizeBid);
 
+// POST /api/pilots/startup-advisor
+router.post("/startup-advisor", pilotController.askStartupAdvisor);
+
 export { router as pilotRoutes };

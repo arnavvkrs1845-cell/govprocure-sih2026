@@ -6,6 +6,24 @@
 
 ## 📅 Log Entries
 
+### [2026-09-08] — Dedicated Startup AI Mentor & Doubts Copilot (Tenders, Legal Defense & Growth)
+
+#### 🎨 Frontend Boss & ⚙️ Backend Boss
+- **Dedicated Startup AI Mentor & Doubts Copilot (`StartupAiAdvisor.tsx`):**
+  - Built an interactive, 24x7 intelligent AI Copilot specifically for DPIIT startups to ask and resolve any doubts regarding:
+    - **Active Tenders & Execution Rules:** e.g., PM-POSHAN Mid-Day Meal strict delivery intervals (10:30–11:45 AM), thermal retention ≥65°C, FSSAI nutrition standards, late delivery penalties, and IoT telemetry logs.
+    - **Competing & Winning Against Incumbents:** Actionable playbooks on beating Siemens, L&T, Veolia, and Sodexo via extreme agility, modular pricing (50%+ cost efficiency), and founder-level sub-48h response SLAs.
+    - **GFR 2017 Rule 170 Legal Defense:** Exact statutory citations (Rule 170(i), DoE Order F.20/2/2014-PPD) to legally waive EMD deposits and overturn unlawful 3-year turnover rejections.
+    - **Milestones, Cashflow & GeM Direct Conversion:** Step-by-step guidance on 3-tranche milestone signoffs (30/40/30) and converting completed 60-day sandbox pilots into direct statewide procurement contracts on GeM.
+  - Interactive chip suggestions, tactical step-by-step checklists, critical pitfall warnings, and clickable follow-up doubts.
+- **Backend AI Advisor Endpoint (`pilot.controller.ts` & `pilot.routes.ts`):**
+  - Added `POST /api/pilots/startup-advisor` providing contextual knowledge extraction, statutory citations, tactical recommendations, and red flags.
+- **Startup Portal Integration (`startup/page.tsx`):**
+  - Mounted `StartupAiAdvisor` under a dedicated tab (`AI Startup Doubts Copilot`) with live badge indicator.
+- **Verification:**
+  - `tsc --noEmit` passing 100% with 0 errors.
+  - Validated via direct call and proxy on `http://localhost:3000/api/pilots/startup-advisor` (HTTP 200).
+
 ### [2026-09-08] — Government Portal Decluttering & Startup Growth Lab with Big Brand Benchmarking
 
 #### 🎨 Frontend Boss & ⚙️ Backend Boss

@@ -4,12 +4,13 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
   Rocket, Sparkles, CheckCircle2, Clock, FileText, ArrowRight, ShieldCheck,
-  TrendingUp, Award, DollarSign, AlertCircle, X, ChevronRight, Check, Zap, Sliders
+  TrendingUp, Award, DollarSign, AlertCircle, X, ChevronRight, Check, Zap, Sliders, Bot
 } from "lucide-react";
 import StartupGrowthLab from "@/components/analytics/StartupGrowthLab";
+import StartupAiAdvisor from "@/components/analytics/StartupAiAdvisor";
 
 export default function StartupDashboardPage() {
-  const [activeTab, setActiveTab] = useState<"tenders" | "growthLab" | "pilots">("tenders");
+  const [activeTab, setActiveTab] = useState<"tenders" | "aiAdvisor" | "growthLab" | "pilots">("aiAdvisor");
   const [challenges, setChallenges] = useState<any[]>([]);
   const [selectedChallenge, setSelectedChallenge] = useState<any | null>(null);
   const [showBidModal, setShowBidModal] = useState(false);
@@ -254,6 +255,21 @@ export default function StartupDashboardPage() {
           </button>
 
           <button
+            onClick={() => setActiveTab("aiAdvisor")}
+            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${
+              activeTab === "aiAdvisor"
+                ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/20"
+                : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
+            }`}
+          >
+            <Bot className="w-4 h-4 text-cyan-400" />
+            <span>AI Startup Doubts Copilot</span>
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+              Ask Any Doubt
+            </span>
+          </button>
+
+          <button
             onClick={() => setActiveTab("growthLab")}
             className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${
               activeTab === "growthLab"
@@ -344,7 +360,12 @@ export default function StartupDashboardPage() {
           </div>
         )}
 
-        {/* Tab 2: Startup Growth Lab & Big Brand Comparison */}
+        {/* Tab 2: AI Startup Mentor & Doubts Copilot */}
+        {activeTab === "aiAdvisor" && (
+          <StartupAiAdvisor />
+        )}
+
+        {/* Tab 3: Startup Growth Lab & Big Brand Comparison */}
         {activeTab === "growthLab" && (
           <StartupGrowthLab />
         )}
