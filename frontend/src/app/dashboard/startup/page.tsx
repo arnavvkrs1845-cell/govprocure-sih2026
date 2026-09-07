@@ -4,10 +4,12 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
   Rocket, Sparkles, CheckCircle2, Clock, FileText, ArrowRight, ShieldCheck,
-  TrendingUp, Award, DollarSign, AlertCircle, X, ChevronRight, Check, Zap
+  TrendingUp, Award, DollarSign, AlertCircle, X, ChevronRight, Check, Zap, Sliders
 } from "lucide-react";
+import StartupGrowthLab from "@/components/analytics/StartupGrowthLab";
 
 export default function StartupDashboardPage() {
+  const [activeTab, setActiveTab] = useState<"tenders" | "growthLab" | "pilots">("tenders");
   const [challenges, setChallenges] = useState<any[]>([]);
   const [selectedChallenge, setSelectedChallenge] = useState<any | null>(null);
   const [showBidModal, setShowBidModal] = useState(false);
@@ -237,121 +239,175 @@ export default function StartupDashboardPage() {
           </div>
         </div>
 
-        {/* Live Active Pilot Card (GFR 2017 Requirement) */}
-        <div className="mb-8 p-6 rounded-3xl bg-gradient-to-r from-slate-900 via-indigo-950/40 to-slate-900 border border-indigo-500/30 shadow-xl">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-            <div>
-              <span className="text-xs font-bold px-3 py-1 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/30 uppercase tracking-wider">
-                Active 60-Day Field Sandbox
-              </span>
-              <h3 className="text-xl font-black text-white mt-2">
-                Swargate Junction Adaptive Traffic Signal Testing
-              </h3>
-              <p className="text-xs text-slate-400 mt-1">
-                Department: Pune Smart City Development Corp (PSCDCL) • Budget: ₹15,00,000
-              </p>
-            </div>
+        {/* Segmented Tab Navigation */}
+        <div className="flex items-center gap-2 p-1.5 bg-slate-900/80 border border-slate-800 rounded-2xl mb-8 overflow-x-auto">
+          <button
+            onClick={() => setActiveTab("tenders")}
+            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${
+              activeTab === "tenders"
+                ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/20"
+                : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
+            }`}
+          >
+            <FileText className="w-4 h-4" />
+            <span>Open Tenders & AI Copilot ({challenges.length})</span>
+          </button>
 
-            <div className="text-right">
-              <span className="text-xs text-slate-400">Sandbox Completion</span>
-              <div className="text-2xl font-black text-emerald-400">33% (1/3 Milestones)</div>
-            </div>
-          </div>
+          <button
+            onClick={() => setActiveTab("growthLab")}
+            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${
+              activeTab === "growthLab"
+                ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/20"
+                : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
+            }`}
+          >
+            <TrendingUp className="w-4 h-4 text-emerald-400" />
+            <span>Growth Lab: Startup vs. Giants</span>
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+              Keys to Grow
+            </span>
+          </button>
 
-          {/* Milestones Stepper */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="p-4 rounded-xl bg-slate-950/80 border border-emerald-500/40 space-y-1.5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-emerald-400 flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4" />
-                  Milestone 1: Complete
-                </span>
-                <span className="text-[10px] text-slate-500">Verified</span>
-              </div>
-              <h4 className="text-xs font-semibold text-slate-200">12 Camera Edge Calibration</h4>
-              <p className="text-[11px] text-slate-400">99.2% vehicle classification accuracy confirmed by police nodal officer.</p>
-            </div>
-
-            <div className="p-4 rounded-xl bg-slate-950/80 border border-blue-500/40 space-y-1.5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-blue-400 flex items-center gap-1.5">
-                  <Clock className="w-4 h-4 animate-spin" />
-                  Milestone 2: In Progress
-                </span>
-                <span className="text-[10px] text-blue-400">14 Days Left</span>
-              </div>
-              <h4 className="text-xs font-semibold text-slate-200">Dynamic Green Wave Timing</h4>
-              <p className="text-[11px] text-slate-400">Live corridor testing: Peak-hour transit delay reduced by 22.4% so far.</p>
-            </div>
-
-            <div className="p-4 rounded-xl bg-slate-950/80 border border-slate-800 space-y-1.5 opacity-60">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-400">Milestone 3: Pending</span>
-                <span className="text-[10px] text-slate-500">Scheduled</span>
-              </div>
-              <h4 className="text-xs font-semibold text-slate-300">GFR 2017 Direct Commercial Award</h4>
-              <p className="text-[11px] text-slate-500">Formal signoff and execution of annual municipal procurement contract.</p>
-            </div>
-          </div>
+          <button
+            onClick={() => setActiveTab("pilots")}
+            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${
+              activeTab === "pilots"
+                ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/20"
+                : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
+            }`}
+          >
+            <Clock className="w-4 h-4" />
+            <span>Active Sandboxes</span>
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30">
+              1 Live
+            </span>
+          </button>
         </div>
 
-        {/* Open Government Asks Explorer */}
-        <div>
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h2 className="text-lg font-bold text-white">Open Government Problem Statements</h2>
-              <p className="text-xs text-slate-400">
-                Submit an offer or use the AI Tender Copilot to optimize your rates & compliance against departmental asks.
-              </p>
+        {/* Tab 1: Open Government Asks Explorer */}
+        {activeTab === "tenders" && (
+          <div>
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h2 className="text-lg font-bold text-white">Open Government Problem Statements</h2>
+                <p className="text-xs text-slate-400">
+                  Submit an offer or use the AI Tender Copilot to optimize your rates & compliance against departmental asks.
+                </p>
+              </div>
             </div>
-          </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {challenges.map((ch) => (
-              <div
-                key={ch.id}
-                className="p-6 rounded-2xl bg-slate-900/40 border border-slate-800 hover:border-slate-700 transition flex flex-col justify-between"
-              >
-                <div>
-                  <div className="flex items-start justify-between gap-2 mb-3">
-                    <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/30">
-                      {ch.domain}
-                    </span>
-                    <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
-                      Budget: ₹{(ch.budgetMin / 100000).toFixed(1)}L - ₹{(ch.budgetMax / 100000).toFixed(1)}L
-                    </span>
-                  </div>
-
-                  <h3 className="font-bold text-base text-white mb-2">{ch.title}</h3>
-                  <p className="text-xs text-slate-400 line-clamp-3 mb-3">{ch.description}</p>
-
-                  {/* Execution Window / Criteria Preview */}
-                  {ch.requirements && (
-                    <div className="mb-4 p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 flex items-center gap-2 text-xs text-slate-300">
-                      <Clock className="w-4 h-4 text-amber-400 shrink-0" />
-                      <span className="font-bold text-amber-400">Execution Window:</span>
-                      <span className="text-slate-300 line-clamp-1">{ch.requirements}</span>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {challenges.map((ch) => (
+                <div
+                  key={ch.id}
+                  className="p-6 rounded-2xl bg-slate-900/40 border border-slate-800 hover:border-slate-700 transition flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-2 mb-3">
+                      <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/30">
+                        {ch.domain}
+                      </span>
+                      <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+                        Budget: ₹{(ch.budgetMin / 100000).toFixed(1)}L - ₹{(ch.budgetMax / 100000).toFixed(1)}L
+                      </span>
                     </div>
-                  )}
-                </div>
 
-                <div className="pt-4 border-t border-slate-800 flex items-center justify-between">
-                  <div className="text-xs text-slate-400">
-                    Dept: <span className="text-slate-200">{ch.department?.deptName || "Govt of Maharashtra"}</span>
+                    <h3 className="font-bold text-base text-white mb-2">{ch.title}</h3>
+                    <p className="text-xs text-slate-400 line-clamp-3 mb-3">{ch.description}</p>
+
+                    {/* Execution Window / Criteria Preview */}
+                    {ch.requirements && (
+                      <div className="mb-4 p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 flex items-center gap-2 text-xs text-slate-300">
+                        <Clock className="w-4 h-4 text-amber-400 shrink-0" />
+                        <span className="font-bold text-amber-400">Execution Window:</span>
+                        <span className="text-slate-300 line-clamp-1">{ch.requirements}</span>
+                      </div>
+                    )}
                   </div>
 
-                  <button
-                    onClick={() => handleOpenBidModal(ch)}
-                    className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-lg shadow-blue-500/20 flex items-center gap-1.5 transition"
-                  >
-                    <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-                    <span>Submit / Edit Offer</span>
-                  </button>
+                  <div className="pt-4 border-t border-slate-800 flex items-center justify-between">
+                    <div className="text-xs text-slate-400">
+                      Dept: <span className="text-slate-200">{ch.department?.deptName || "Govt of Maharashtra"}</span>
+                    </div>
+
+                    <button
+                      onClick={() => handleOpenBidModal(ch)}
+                      className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-lg shadow-blue-500/20 flex items-center gap-1.5 transition"
+                    >
+                      <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                      <span>Submit / Edit Offer</span>
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
-        </div>
+        )}
+
+        {/* Tab 2: Startup Growth Lab & Big Brand Comparison */}
+        {activeTab === "growthLab" && (
+          <StartupGrowthLab />
+        )}
+
+        {/* Tab 3: Active Field Sandboxes & Milestones */}
+        {activeTab === "pilots" && (
+          <div className="p-6 rounded-3xl bg-gradient-to-r from-slate-900 via-indigo-950/40 to-slate-900 border border-indigo-500/30 shadow-xl">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+              <div>
+                <span className="text-xs font-bold px-3 py-1 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/30 uppercase tracking-wider">
+                  Active 60-Day Field Sandbox
+                </span>
+                <h3 className="text-xl font-black text-white mt-2">
+                  Swargate Junction Adaptive Traffic Signal Testing
+                </h3>
+                <p className="text-xs text-slate-400 mt-1">
+                  Department: Pune Smart City Development Corp (PSCDCL) • Budget: ₹15,00,000
+                </p>
+              </div>
+
+              <div className="text-right">
+                <span className="text-xs text-slate-400">Sandbox Completion</span>
+                <div className="text-2xl font-black text-emerald-400">33% (1/3 Milestones)</div>
+              </div>
+            </div>
+
+            {/* Milestones Stepper */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="p-4 rounded-xl bg-slate-950/80 border border-emerald-500/40 space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-emerald-400 flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4" />
+                    Milestone 1: Complete
+                  </span>
+                  <span className="text-[10px] text-slate-500">Verified</span>
+                </div>
+                <h4 className="text-xs font-semibold text-slate-200">12 Camera Edge Calibration</h4>
+                <p className="text-[11px] text-slate-400">99.2% vehicle classification accuracy confirmed by police nodal officer.</p>
+              </div>
+
+              <div className="p-4 rounded-xl bg-slate-950/80 border border-blue-500/40 space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-blue-400 flex items-center gap-1.5">
+                    <Clock className="w-4 h-4 animate-spin" />
+                    Milestone 2: In Progress
+                  </span>
+                  <span className="text-[10px] text-blue-400">14 Days Left</span>
+                </div>
+                <h4 className="text-xs font-semibold text-slate-200">Dynamic Green Wave Timing</h4>
+                <p className="text-[11px] text-slate-400">Live corridor testing: Peak-hour transit delay reduced by 22.4% so far.</p>
+              </div>
+
+              <div className="p-4 rounded-xl bg-slate-950/80 border border-slate-800 space-y-1.5 opacity-60">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-slate-400">Milestone 3: Pending</span>
+                  <span className="text-[10px] text-slate-500">Scheduled</span>
+                </div>
+                <h4 className="text-xs font-semibold text-slate-300">GFR 2017 Direct Commercial Award</h4>
+                <p className="text-[11px] text-slate-500">Formal signoff and execution of annual municipal procurement contract.</p>
+              </div>
+            </div>
+          </div>
+        )}
       </main>
 
       {/* AI Tender Copilot Bid Submission Modal */}

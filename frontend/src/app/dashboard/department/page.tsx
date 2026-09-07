@@ -18,6 +18,7 @@ interface CustomCriterion {
 }
 
 export default function DepartmentDashboardPage() {
+  const [activeTab, setActiveTab] = useState<"tenders" | "analytics" | "governance">("tenders");
   const [challenges, setChallenges] = useState<any[]>([]);
   const [selectedChallenge, setSelectedChallenge] = useState<any | null>(null);
   const [aiMatches, setAiMatches] = useState<any[]>([]);
@@ -376,13 +377,48 @@ export default function DepartmentDashboardPage() {
           </div>
         </div>
 
-        {/* Growth & Vendor ROI Benchmark Comparison */}
-        <div className="mb-8">
-          <GrowthComparisonChart />
+        {/* Segmented Tab Navigation for Clean, Decluttered Portal */}
+        <div className="flex items-center gap-2 p-1.5 bg-slate-900/80 border border-slate-800 rounded-2xl mb-8 overflow-x-auto">
+          <button
+            onClick={() => setActiveTab("tenders")}
+            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${
+              activeTab === "tenders"
+                ? "bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-lg shadow-amber-500/20"
+                : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
+            }`}
+          >
+            <FileText className="w-4 h-4" />
+            <span>Active Tenders & AI Screening ({challenges.length})</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab("analytics")}
+            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${
+              activeTab === "analytics"
+                ? "bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-lg shadow-amber-500/20"
+                : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
+            }`}
+          >
+            <Sliders className="w-4 h-4" />
+            <span>Procurement ROI & Market Benchmark</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab("governance")}
+            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${
+              activeTab === "governance"
+                ? "bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-lg shadow-amber-500/20"
+                : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
+            }`}
+          >
+            <ShieldCheck className="w-4 h-4" />
+            <span>GFR 170 Governance & Rules</span>
+          </button>
         </div>
 
-        {/* Two-Column Section: Tenders on Left, AI Pushed Matches on Right */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        {/* Tab 1: Active Tenders & AI Screening */}
+        {activeTab === "tenders" && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           {/* Left Column: Department Tenders */}
           <div className="lg:col-span-7 space-y-4">
             <div className="flex items-center justify-between mb-2">
@@ -620,7 +656,87 @@ export default function DepartmentDashboardPage() {
             </div>
           </div>
         </div>
-      </main>
+      )}
+
+      {/* Tab 2: Procurement ROI & Market Benchmark */}
+      {activeTab === "analytics" && (
+        <div className="space-y-6">
+          <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-3">
+            <Sparkles className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+            <div>
+              <h3 className="text-sm font-bold text-amber-300">Departmental Procurement Economics</h3>
+              <p className="text-xs text-slate-300 mt-1">
+                Comparing DPIIT-recognized tech startups against legacy multinational conglomerates (Siemens, Veolia, Sodexo, L&T).
+                Startups deliver an average <strong>62% public expenditure reduction</strong> and <strong>5.8x faster deployment cycle</strong> while ensuring 100% telemetry auditability.
+              </p>
+            </div>
+          </div>
+
+          <GrowthComparisonChart />
+        </div>
+      )}
+
+      {/* Tab 3: GFR 170 Governance & Rules */}
+      {activeTab === "governance" && (
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="p-6 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-3">
+              <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+                <ShieldCheck className="w-5 h-5" />
+              </div>
+              <h3 className="text-base font-bold text-white">GFR 2017 Rule 170(i)</h3>
+              <p className="text-xs text-slate-400 leading-relaxed">
+                Earnest Money Deposit (EMD) is statutory waived for all Micro & Small Enterprises (MSEs) and DPIIT-recognized startups. Officers cannot disqualify bids for lack of EMD.
+              </p>
+              <div className="pt-2 text-[11px] font-semibold text-emerald-400">Status: Mandatory Central & State Compliance</div>
+            </div>
+
+            <div className="p-6 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-3">
+              <div className="w-10 h-10 rounded-xl bg-blue-500/10 border border-blue-500/30 flex items-center justify-center text-blue-400">
+                <Award className="w-5 h-5" />
+              </div>
+              <h3 className="text-base font-bold text-white">Turnover & Experience Waiver</h3>
+              <p className="text-xs text-slate-400 leading-relaxed">
+                Under DoE Procurement Policy Division Order No. F.20/2/2014-PPD, prior turnover and past experience criteria are waived for DPIIT startups meeting technical specifications.
+              </p>
+              <div className="pt-2 text-[11px] font-semibold text-blue-400">Status: Enforced for Sandbox Pilots</div>
+            </div>
+
+            <div className="p-6 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-3">
+              <div className="w-10 h-10 rounded-xl bg-purple-500/10 border border-purple-500/30 flex items-center justify-center text-purple-400">
+                <Clock className="w-5 h-5" />
+              </div>
+              <h3 className="text-base font-bold text-white">60-Day Field Sandbox to GeM</h3>
+              <p className="text-xs text-slate-400 leading-relaxed">
+                Successful completion of 3 milestone deliverables in a sandbox pilot grants the startup direct commercial contracting pathway on Government e-Marketplace (GeM).
+              </p>
+              <div className="pt-2 text-[11px] font-semibold text-purple-400">Status: Direct Commercial Route</div>
+            </div>
+          </div>
+
+          <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800">
+            <h4 className="text-sm font-bold text-white mb-3 flex items-center gap-2">
+              <Landmark className="w-4 h-4 text-amber-400" />
+              <span>Nodal Officer Guidelines for Sandbox Procurement</span>
+            </h4>
+            <ul className="space-y-2 text-xs text-slate-300">
+              <li className="flex items-start gap-2">
+                <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                <span>Publish objective, telemetry-verifiable evaluation criteria (e.g., thermal temperature, SLA latency) rather than vendor revenue minimums.</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                <span>Disburse milestone payments within 15 days of verified telemetry proof uploaded to the GovProcure dashboard.</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                <span>Issue digital Certificate of Satisfactory Completion upon Milestone 3 signoff for GeM catalogue listing.</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      )}
+    </main>
 
       {/* Publish Custom Tender Modal with Dynamic Criteria Builder */}
       {showPublishModal && (
