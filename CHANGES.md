@@ -63,7 +63,7 @@
     - 1-click **"Apply AI Pitch Addendum"** button that upgrades the startup's proposal text automatically.
   - Active 60-day sandbox pilot tracker with live milestone progress and verification badges.
 - **Landing Page:** Built a landing page in `frontend/src/app/page.tsx`.
-- **Dependencies & Verification:** Clean Next.js 14 compilation with `tsc --noEmit` passing with 0 errors.
+- **Dependencies & Verification:** Clean Next.js 14 compilation with `tsc --noEmit` passing with 0 errors after installing `@phosphor-icons/react` and `framer-motion`.
 
 #### 🤖 AI / Integration Boss
 - **Tender AI Matching Engine (`ai-service/app/services/tender_ai.py`):**
