@@ -401,45 +401,6 @@ export default function DepartmentDashboardPage() {
           </div>
         )}
 
-        {/* Overview Stats */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-          <div className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800">
-            <div className="flex items-center justify-between text-slate-400 mb-2">
-              <span className="text-xs font-semibold uppercase tracking-wider">Active Tenders</span>
-              <FileText className="w-4 h-4 text-amber-400" />
-            </div>
-            <div className="text-2xl font-black text-white">{challenges.length}</div>
-            <p className="text-xs text-slate-400 mt-1">Open for DPIIT submissions</p>
-          </div>
-
-          <div className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800">
-            <div className="flex items-center justify-between text-slate-400 mb-2">
-              <span className="text-xs font-semibold uppercase tracking-wider">Mid-Day Meal & Pilots</span>
-              <Utensils className="w-4 h-4 text-emerald-400" />
-            </div>
-            <div className="text-2xl font-black text-white">45 Schools</div>
-            <p className="text-xs text-slate-400 mt-1">Strict 10:30-11:45 AM window</p>
-          </div>
-
-          <div className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800">
-            <div className="flex items-center justify-between text-slate-400 mb-2">
-              <span className="text-xs font-semibold uppercase tracking-wider">Sandbox Pilots</span>
-              <Clock className="w-4 h-4 text-blue-400" />
-            </div>
-            <div className="text-2xl font-black text-white">2 Active</div>
-            <p className="text-xs text-slate-400 mt-1">60-Day Field Sandboxes</p>
-          </div>
-
-          <div className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800">
-            <div className="flex items-center justify-between text-slate-400 mb-2">
-              <span className="text-xs font-semibold uppercase tracking-wider">Matched Startups</span>
-              <Sparkles className="w-4 h-4 text-purple-400" />
-            </div>
-            <div className="text-2xl font-black text-white">14 Verified</div>
-            <p className="text-xs text-slate-400 mt-1">DPIIT recognition verified</p>
-          </div>
-        </div>
-
         {/* Segmented Tab Navigation for Clean, Decluttered Portal */}
         <div className="flex items-center gap-2 p-1.5 bg-slate-900/80 border border-slate-800 rounded-2xl mb-8 overflow-x-auto">
           <button
@@ -496,7 +457,47 @@ export default function DepartmentDashboardPage() {
 
         {/* Tab 1: Active Tenders & AI Screening */}
         {activeTab === "tenders" && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+          <div className="space-y-8">
+            {/* Overview Stats */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800">
+                <div className="flex items-center justify-between text-slate-400 mb-2">
+                  <span className="text-xs font-semibold uppercase tracking-wider">Active Tenders</span>
+                  <FileText className="w-4 h-4 text-amber-400" />
+                </div>
+                <div className="text-2xl font-black text-white">{challenges.length}</div>
+                <p className="text-xs text-slate-400 mt-1">Open for DPIIT submissions</p>
+              </div>
+
+              <div className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800">
+                <div className="flex items-center justify-between text-slate-400 mb-2">
+                  <span className="text-xs font-semibold uppercase tracking-wider">Mid-Day Meal & Pilots</span>
+                  <Utensils className="w-4 h-4 text-emerald-400" />
+                </div>
+                <div className="text-2xl font-black text-white">45 Schools</div>
+                <p className="text-xs text-slate-400 mt-1">Strict 10:30-11:45 AM window</p>
+              </div>
+
+              <div className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800">
+                <div className="flex items-center justify-between text-slate-400 mb-2">
+                  <span className="text-xs font-semibold uppercase tracking-wider">Sandbox Pilots</span>
+                  <Clock className="w-4 h-4 text-blue-400" />
+                </div>
+                <div className="text-2xl font-black text-white">2 Active</div>
+                <p className="text-xs text-slate-400 mt-1">60-Day Field Sandboxes</p>
+              </div>
+
+              <div className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800">
+                <div className="flex items-center justify-between text-slate-400 mb-2">
+                  <span className="text-xs font-semibold uppercase tracking-wider">Matched Startups</span>
+                  <Sparkles className="w-4 h-4 text-purple-400" />
+                </div>
+                <div className="text-2xl font-black text-white">14 Verified</div>
+                <p className="text-xs text-slate-400 mt-1">DPIIT recognition verified</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           {/* Left Column: Department Tenders */}
           <div className="lg:col-span-7 space-y-4">
             <div className="flex items-center justify-between mb-2">
@@ -734,6 +735,7 @@ export default function DepartmentDashboardPage() {
             </div>
           </div>
         </div>
+      </div>
       )}
 
       {/* Tab: Unbounded Custom Tender Studio */}

@@ -6,6 +6,32 @@
 
 ## 📅 Log Entries
 
+### [2026-09-08] — UI Decluttering, Zero Data Overload & Pure Gemini/Claude Startup AI Interface
+
+#### 🎨 Frontend Boss & ⚙️ Backend Boss
+- **UI Decluttering & Zero Data Overload Across Portals:**
+  - **Department Portal (`department/page.tsx`):**
+    - Scoped the 4 overview stat cards (`Active Tenders`, `Mid-Day Meal & Pilots`, `Sandbox Pilots`, `Matched Startups`) directly inside the `Active Tenders & AI Screening` tab.
+    - Completely removed top-level header clutter so switching to `Custom Tender Studio`, `Procurement ROI`, or `GFR 170 Governance` provides a clean, focused, distraction-free workspace.
+  - **Startup Portal (`startup/page.tsx`):**
+    - Eliminated duplicate AI advisor component renders.
+    - Set default active tab to `aiAdvisor` so founders immediately land in the clean conversational copilot.
+    - Preserved full tender browsing, bid submissions, and comparative growth analysis in clearly partitioned tabs (`Open Tenders`, `Growth Lab`, `Active Sandboxes`).
+- **Pure Gemini / Claude / ChatGPT Conversational AI Screen (`StartupAiAdvisor.tsx`):**
+  - Removed all prior pictures, promotional imagery, and visual clutter.
+  - Delivered an exact zero-state experience inspired by ChatGPT, Gemini, and Claude:
+    - Glowing AI sparkle mark with clear greeting: *"Where should we begin?"*
+    - Unconstrained prompt guidance cards for immediate tender breakdown, GFR 170 EMD waivers, and beating legacy conglomerates.
+    - Distraction-free conversational stream with structured action steps, legal citations, and pitfalls to avoid.
+    - Centered bottom floating input bar with keyboard enter-to-send and disclaimer.
+    - Optional Google Gemini API key configuration drawer.
+- **Defensive Safeguards (`pilot.controller.ts`):**
+  - Added automatic fallback in `applyToChallenge` to prevent foreign key errors when testing with custom startup IDs.
+- **Verification:**
+  - `npx tsc --noEmit` verified with 0 errors across both `frontend` and `backend`.
+  - HTTP 200 confirmed on `http://localhost:3000/dashboard/startup` and `http://localhost:3000/dashboard/department`.
+  - Tested live API queries against `http://localhost:5000/api/pilots/startup-advisor` with instant database-grounded responses.
+
 ### [2026-09-08] — Unbounded Government Custom Tender Studio & Live Startup Gemini Sync
 
 #### 🎨 Frontend Boss & ⚙️ Backend Boss

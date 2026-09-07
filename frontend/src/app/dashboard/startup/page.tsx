@@ -201,59 +201,8 @@ export default function StartupDashboardPage() {
           </div>
         )}
 
-        {/* Overview Stats */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-          <div className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800">
-            <div className="flex items-center justify-between text-slate-400 mb-2">
-              <span className="text-xs font-semibold uppercase tracking-wider">Active Sandbox Pilot</span>
-              <Clock className="w-4 h-4 text-blue-400" />
-            </div>
-            <div className="text-2xl font-black text-white">Swargate Junction</div>
-            <p className="text-xs text-emerald-400 mt-1">Milestone 1 Completed (Day 20/60)</p>
-          </div>
-
-          <div className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800">
-            <div className="flex items-center justify-between text-slate-400 mb-2">
-              <span className="text-xs font-semibold uppercase tracking-wider">Tender Win Probability</span>
-              <Sparkles className="w-4 h-4 text-amber-400" />
-            </div>
-            <div className="text-2xl font-black text-amber-400">92.4%</div>
-            <p className="text-xs text-slate-400 mt-1">Boosted with AI Tender Copilot</p>
-          </div>
-
-          <div className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800">
-            <div className="flex items-center justify-between text-slate-400 mb-2">
-              <span className="text-xs font-semibold uppercase tracking-wider">GFR Rule 170 Status</span>
-              <ShieldCheck className="w-4 h-4 text-emerald-400" />
-            </div>
-            <div className="text-2xl font-black text-white">EMD Waived</div>
-            <p className="text-xs text-slate-400 mt-1">Exempt from prior turnover</p>
-          </div>
-
-          <div className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800">
-            <div className="flex items-center justify-between text-slate-400 mb-2">
-              <span className="text-xs font-semibold uppercase tracking-wider">Potential Contract</span>
-              <Award className="w-4 h-4 text-indigo-400" />
-            </div>
-            <div className="text-2xl font-black text-white">₹ 35.0 Lakhs</div>
-            <p className="text-xs text-slate-400 mt-1">Commercial conversion ready</p>
-          </div>
-        </div>
-
-        {/* Segmented Tab Navigation */}
-        <div className="flex items-center gap-2 p-1.5 bg-slate-900/80 border border-slate-800 rounded-2xl mb-8 overflow-x-auto">
-          <button
-            onClick={() => setActiveTab("tenders")}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${
-              activeTab === "tenders"
-                ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/20"
-                : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
-            }`}
-          >
-            <FileText className="w-4 h-4" />
-            <span>Open Tenders & AI Copilot ({challenges.length})</span>
-          </button>
-
+        {/* Segmented Tab Navigation - Minimalist & Clean */}
+        <div className="flex items-center gap-2 p-1.5 bg-slate-900/80 border border-slate-800 rounded-2xl mb-6 overflow-x-auto">
           <button
             onClick={() => setActiveTab("aiAdvisor")}
             className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${
@@ -263,10 +212,22 @@ export default function StartupDashboardPage() {
             }`}
           >
             <Bot className="w-4 h-4 text-cyan-400" />
-            <span>AI Startup Doubts Copilot</span>
+            <span>AI Copilot (Gemini)</span>
             <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
               Ask Any Doubt
             </span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab("tenders")}
+            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${
+              activeTab === "tenders"
+                ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/20"
+                : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
+            }`}
+          >
+            <FileText className="w-4 h-4" />
+            <span>Open Tenders ({challenges.length})</span>
           </button>
 
           <button
@@ -279,9 +240,6 @@ export default function StartupDashboardPage() {
           >
             <TrendingUp className="w-4 h-4 text-emerald-400" />
             <span>Growth Lab: Startup vs. Giants</span>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-              Keys to Grow
-            </span>
           </button>
 
           <button
@@ -293,16 +251,56 @@ export default function StartupDashboardPage() {
             }`}
           >
             <Clock className="w-4 h-4" />
-            <span>Active Sandboxes</span>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30">
-              1 Live
-            </span>
+            <span>Active Sandboxes (1)</span>
           </button>
         </div>
 
-        {/* Tab 1: Open Government Asks Explorer */}
+        {/* Tab 1: AI Startup Copilot (Clean Gemini / Claude Screen) */}
+        {activeTab === "aiAdvisor" && (
+          <StartupAiAdvisor />
+        )}
+
+        {/* Tab 2: Open Government Asks Explorer */}
         {activeTab === "tenders" && (
-          <div>
+          <div className="space-y-6">
+            {/* Overview Stats for Tenders */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="p-4 rounded-2xl bg-slate-900/60 border border-slate-800">
+                <div className="flex items-center justify-between text-slate-400 mb-1">
+                  <span className="text-xs font-semibold uppercase">Open Tenders</span>
+                  <FileText className="w-4 h-4 text-blue-400" />
+                </div>
+                <div className="text-2xl font-black text-white">{challenges.length} Available</div>
+                <p className="text-[11px] text-slate-400 mt-0.5">DPIIT Sandbox eligible</p>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-slate-900/60 border border-slate-800">
+                <div className="flex items-center justify-between text-slate-400 mb-1">
+                  <span className="text-xs font-semibold uppercase">Win Probability</span>
+                  <Sparkles className="w-4 h-4 text-amber-400" />
+                </div>
+                <div className="text-2xl font-black text-amber-400">92.4%</div>
+                <p className="text-[11px] text-slate-400 mt-0.5">Optimized with AI Copilot</p>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-slate-900/60 border border-slate-800">
+                <div className="flex items-center justify-between text-slate-400 mb-1">
+                  <span className="text-xs font-semibold uppercase">GFR 170 Status</span>
+                  <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                </div>
+                <div className="text-2xl font-black text-white">EMD Waived</div>
+                <p className="text-[11px] text-slate-400 mt-0.5">No prior turnover needed</p>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-slate-900/60 border border-slate-800">
+                <div className="flex items-center justify-between text-slate-400 mb-1">
+                  <span className="text-xs font-semibold uppercase">Avg Budget</span>
+                  <Award className="w-4 h-4 text-indigo-400" />
+                </div>
+                <div className="text-2xl font-black text-white">₹ 35.0 Lakhs</div>
+                <p className="text-[11px] text-slate-400 mt-0.5">Commercial conversion</p>
+              </div>
+            </div>
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h2 className="text-lg font-bold text-white">Open Government Problem Statements</h2>
@@ -358,11 +356,6 @@ export default function StartupDashboardPage() {
               ))}
             </div>
           </div>
-        )}
-
-        {/* Tab 2: AI Startup Mentor & Doubts Copilot */}
-        {activeTab === "aiAdvisor" && (
-          <StartupAiAdvisor />
         )}
 
         {/* Tab 3: Startup Growth Lab & Big Brand Comparison */}
