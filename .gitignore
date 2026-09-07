@@ -72,12 +72,16 @@ coverage/
 .tmp/
 
 # =====================
-# Prisma & SQLite Database
+# Prisma
 # =====================
 prisma/migrations/**/migration_lock.toml
-*.db
-*.db-journal
-dev.db
+
+# =====================
+# Blockchain
+# =====================
+blockchain/artifacts/
+blockchain/cache/
+blockchain/typechain-types/
 
 # =====================
 # AI Service
@@ -85,3 +89,4 @@ dev.db
 ai-service/models/*.bin
 ai-service/models/*.pt
 ai-service/.model_cache/
+*.db

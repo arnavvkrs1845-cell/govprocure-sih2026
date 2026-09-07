@@ -1,7 +1,3 @@
-// Root Layout — GovProcure
-// This is the top-level layout that wraps every page.
-// TODO: Add providers (React Query, Theme, Auth), global nav, footer
-
 import type { Metadata } from "next";
 import "@/styles/globals.css";
 
@@ -30,14 +26,10 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  // TODO: Wrap with ThemeProvider, QueryClientProvider, AuthProvider
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className="min-h-screen font-sans antialiased">
-        {/* TODO: <Navbar /> */}
+      <body className="min-h-screen font-sans antialiased bg-bright-snow text-french-blue">
         <main className="flex-1">{children}</main>
-        {/* TODO: <Footer /> */}
-        {/* TODO: <Toaster /> for notifications */}
       </body>
     </html>
   );
