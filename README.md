@@ -52,29 +52,24 @@ govprocure/
 - Python >= 3.11
 - Git
 
-### Setup
+### Setup & Single-Command Launch
 
 ```bash
-# Clone the repo
+# 1. Clone the repo
 git clone https://github.com/arnavvkrs1845-cell/govprocure-sih2026.git
 cd govprocure-sih2026
 
-# Frontend (Terminal 1)
-cd frontend
-npm install
-npm run dev
+# 2. One-Time Setup (Installs packages, configures SQLite, and seeds realistic data)
+npm run setup
 
-# Backend (Terminal 2)
-cd backend
-npm install
-npx prisma db push
+# 3. Launch Entire Platform (Frontend + Backend) in 1 Command!
 npm run dev
-
-# AI Service (Terminal 3)
-cd ai-service
-pip install -r requirements.txt
-uvicorn main:app --reload
+# OR double-click start.bat on Windows!
 ```
+
+- **Frontend Portal:** `http://localhost:3000`
+- **Backend API:** `http://localhost:5000/api`
+- **Interactive Swagger Docs:** `http://localhost:5000/api-docs` (or AI Docs at `http://localhost:8000/docs`)
 
 ---
 
