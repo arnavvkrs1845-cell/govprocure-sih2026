@@ -90,3 +90,12 @@ ai-service/models/*.bin
 ai-service/models/*.pt
 ai-service/.model_cache/
 *.db
+
+# =====================
+# Local Team Handoff & Session Logs (Untracked)
+# =====================
+HANDOFF.md
+docs/HANDOFF.md
+*chat_history*
+*FULL_CHAT_HISTORY*
+
