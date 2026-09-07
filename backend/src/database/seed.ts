@@ -260,6 +260,26 @@ async function main() {
     }
   });
 
+  const ch5 = await prisma.challenge.create({
+    data: {
+      departmentId: dept1.id,
+      title: "PM-POSHAN Mid-Day Meal Quality, Thermal Retention & Real-Time Delivery Tracking",
+      description: "School Education Department (Pune Zilla Parishad) invites DPIIT-recognized startups for a 60-day sandbox contract to supply and monitor hot mid-day meals across 45 primary schools with strict temperature, FSSAI nutritional standards, and real-time delivery tracking.",
+      domain: "Public Health & Nutrition",
+      budgetMin: 1800000,
+      budgetMax: 3200000,
+      deadline: new Date(Date.now() + 20 * 24 * 60 * 60 * 1000),
+      requirements: "Delivery Window: Daily 10:30 AM – 11:45 AM (Strict 75-Min Window) | Pilot Duration: 60-Day Field Sandbox (10 Pilot Schools)",
+      evaluationCriteria: JSON.stringify([
+        { id: "c-1", name: "Delivery Window SLA", target: "Daily 10:30 AM – 11:45 AM (Max 10-min grace period)", weight: 30, mandatory: true },
+        { id: "c-2", name: "Thermal Retention", target: "≥65°C upon arrival with digital probe telemetry", weight: 25, mandatory: true },
+        { id: "c-3", name: "FSSAI Nutrition Standard", target: "Min 450 kcal & 12g protein per student meal", weight: 25, mandatory: true },
+        { id: "c-4", name: "Digital Telemetry Log", target: "Daily photo & GPS timestamp log uploaded to GovProcure portal", weight: 20, mandatory: false }
+      ]),
+      status: "open"
+    }
+  });
+
   // 6. Create Application & Active Pilot for neurotraffic.ai on Challenge 1
   const application1 = await prisma.application.create({
     data: {

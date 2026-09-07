@@ -6,6 +6,22 @@
 
 ## 📅 Log Entries
 
+### [2026-09-08] — Government Custom Tender Criteria & Execution Window Builder
+
+#### 🎨 Frontend Boss & ⚙️ Backend Boss
+- **Government Custom Tender & Execution Window Builder (`department/page.tsx`):**
+  - Built dynamic criteria builder allowing government departments to define custom operational benchmarks with specific thresholds (temperature, calorie count, delay penalties, IoT probe verification) and customized percentage weightings.
+  - Introduced strict execution time intervals & delivery windows (e.g. `Daily 10:30 AM – 11:45 AM (Strict 75-Min Window)`) and sandbox pilot timelines.
+  - Added 1-Click High-Impact Presets for **Mid-Day Meal Scheme (PM-POSHAN Pune ZP)**, **Smart City Traffic AI (Pune Smart City)**, and **Rural Water Telemetry (Jal Jeevan Mission)**.
+  - Created dedicated Right-Column Government Criteria Inspection Card displaying the mandatory execution window, criteria weight matrix, and GFR 170 exemptions.
+- **Startup Bid Integration (`startup/page.tsx`):**
+  - Displayed execution window badges and operational criteria directly on startup tender cards and inside the AI Tender Rate & Proposal Copilot modal.
+- **Database Seeder (`seed.ts`):**
+  - Seeded PM-POSHAN Mid-Day Meal challenge with full criteria, delivery window, and budget brackets into SQLite.
+- **Verification:**
+  - `tsc --noEmit` passing 100% with 0 errors.
+  - Validated live endpoint `http://localhost:3000/dashboard/department` and `http://localhost:3000/api/challenges` returning Mid-Day Meal tender.
+
 ### [2026-09-07] — Comparative Growth & Enterprise Benchmark Analytics
 
 #### 🎨 Frontend Boss & ⚙️ Backend Boss

@@ -323,7 +323,16 @@ export default function StartupDashboardPage() {
                   </div>
 
                   <h3 className="font-bold text-base text-white mb-2">{ch.title}</h3>
-                  <p className="text-xs text-slate-400 line-clamp-3 mb-4">{ch.description}</p>
+                  <p className="text-xs text-slate-400 line-clamp-3 mb-3">{ch.description}</p>
+
+                  {/* Execution Window / Criteria Preview */}
+                  {ch.requirements && (
+                    <div className="mb-4 p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 flex items-center gap-2 text-xs text-slate-300">
+                      <Clock className="w-4 h-4 text-amber-400 shrink-0" />
+                      <span className="font-bold text-amber-400">Execution Window:</span>
+                      <span className="text-slate-300 line-clamp-1">{ch.requirements}</span>
+                    </div>
+                  )}
                 </div>
 
                 <div className="pt-4 border-t border-slate-800 flex items-center justify-between">
@@ -360,9 +369,20 @@ export default function StartupDashboardPage() {
               <Sparkles className="w-5 h-5 text-amber-400" />
               <h3 className="text-xl font-bold text-white">AI Tender Proposal & Rate Copilot</h3>
             </div>
-            <p className="text-xs text-slate-400 mb-6">
+            <p className="text-xs text-slate-400 mb-4">
               Responding to: <span className="text-slate-200 font-semibold">{selectedChallenge.title}</span>
             </p>
+
+            {/* Department Custom Criteria & Execution Window Box */}
+            {selectedChallenge.requirements && (
+              <div className="mb-5 p-3.5 rounded-2xl bg-slate-950 border border-slate-800 space-y-1.5 text-xs">
+                <div className="flex items-center gap-2 text-amber-400 font-bold">
+                  <Clock className="w-3.5 h-3.5" />
+                  <span>Mandatory Execution Window & Operational Needs:</span>
+                </div>
+                <p className="text-slate-300 pl-5">{selectedChallenge.requirements}</p>
+              </div>
+            )}
 
             <form onSubmit={handleSubmitOffer} className="space-y-5">
               {/* Rate Input with Government Bracket Guide */}

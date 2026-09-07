@@ -5,9 +5,17 @@ import Link from "next/link";
 import {
   Building2, PlusCircle, Sparkles, Users, Award, FileText, CheckCircle2,
   Clock, ArrowRight, ShieldCheck, Filter, ChevronRight, X, AlertCircle,
-  Landmark, Cpu
+  Landmark, Cpu, Trash2, Utensils, Timer, Sliders, Check
 } from "lucide-react";
 import GrowthComparisonChart from "@/components/analytics/GrowthComparisonChart";
+
+interface CustomCriterion {
+  id: string;
+  name: string;
+  target: string;
+  weight: number;
+  mandatory: boolean;
+}
 
 export default function DepartmentDashboardPage() {
   const [challenges, setChallenges] = useState<any[]>([]);
@@ -17,14 +25,99 @@ export default function DepartmentDashboardPage() {
   const [showPublishModal, setShowPublishModal] = useState(false);
 
   // Form state
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [domain, setDomain] = useState("Smart Cities");
-  const [budgetMin, setBudgetMin] = useState("1500000");
-  const [budgetMax, setBudgetMax] = useState("3500000");
-  const [requirements, setRequirements] = useState("Edge AI cameras, real-time sync under 200ms latency, 99.5% uptime.");
+  const [title, setTitle] = useState("PM-POSHAN Mid-Day Meal Quality, Thermal Retention & Real-Time Delivery Tracking");
+  const [description, setDescription] = useState(
+    "School Education Department (Pune Zilla Parishad) invites DPIIT-recognized startups for a 60-day sandbox contract to supply and monitor hot mid-day meals across 45 primary schools with strict temperature, FSSAI nutritional standards, and real-time delivery tracking."
+  );
+  const [domain, setDomain] = useState("Public Health & Nutrition");
+  const [budgetMin, setBudgetMin] = useState("1800000");
+  const [budgetMax, setBudgetMax] = useState("3200000");
+  const [deliveryWindow, setDeliveryWindow] = useState("Daily 10:30 AM – 11:45 AM (Strict 75-Min Window)");
+  const [pilotDuration, setPilotDuration] = useState("60-Day Field Sandbox (10 Pilot Schools)");
+  const [customCriteriaList, setCustomCriteriaList] = useState<CustomCriterion[]>([
+    { id: "c-1", name: "Delivery Window SLA", target: "Daily 10:30 AM – 11:45 AM (Max 10-min grace period)", weight: 30, mandatory: true },
+    { id: "c-2", name: "Thermal Retention", target: "≥65°C upon arrival with digital probe telemetry", weight: 25, mandatory: true },
+    { id: "c-3", name: "FSSAI Nutrition Standard", target: "Min 450 kcal & 12g protein per student meal", weight: 25, mandatory: true },
+    { id: "c-4", name: "Digital Telemetry Log", target: "Daily photo & GPS timestamp log uploaded to GovProcure portal", weight: 20, mandatory: false },
+  ]);
+
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [successNotice, setSuccessNotice] = useState("");
+
+  // Quick Preset Handlers
+  const applyPreset = (type: "MIDDAY_MEAL" | "TRAFFIC_AI" | "WATER_IOT") => {
+    if (type === "MIDDAY_MEAL") {
+      setTitle("PM-POSHAN Mid-Day Meal Quality, Thermal Retention & Real-Time Delivery Tracking");
+      setDomain("Public Health & Nutrition");
+      setBudgetMin("1800000");
+      setBudgetMax("3200000");
+      setDescription(
+        "School Education Department (Pune Zilla Parishad) invites DPIIT-recognized startups for a 60-day sandbox contract to supply and monitor hot mid-day meals across 45 primary schools with strict temperature, FSSAI nutritional standards, and real-time delivery tracking."
+      );
+      setDeliveryWindow("Daily 10:30 AM – 11:45 AM (Strict 75-Min Window)");
+      setPilotDuration("60-Day Field Sandbox (10 Pilot Schools)");
+      setCustomCriteriaList([
+        { id: "c-1", name: "Delivery Window SLA", target: "Daily 10:30 AM – 11:45 AM (Max 10-min grace period)", weight: 30, mandatory: true },
+        { id: "c-2", name: "Thermal Retention", target: "≥65°C upon arrival with digital probe telemetry", weight: 25, mandatory: true },
+        { id: "c-3", name: "FSSAI Nutrition Standard", target: "Min 450 kcal & 12g protein per student meal", weight: 25, mandatory: true },
+        { id: "c-4", name: "Digital Telemetry Log", target: "Daily photo & GPS timestamp log uploaded to GovProcure portal", weight: 20, mandatory: false },
+      ]);
+    } else if (type === "TRAFFIC_AI") {
+      setTitle("AI-Powered Adaptive Traffic Congestion Reduction for High-Density Corridors");
+      setDomain("Smart Cities");
+      setBudgetMin("1500000");
+      setBudgetMax("3500000");
+      setDescription(
+        "Pune Smart City requires an intelligent edge-computing solution to autonomously synchronize traffic lights across 15 congested arterial junctions (Swargate - Hadapsar corridor), reducing peak-hour idling and granting emergency vehicle pre-emption."
+      );
+      setDeliveryWindow("24x7 Real-Time Edge Processing (<200ms Latency)");
+      setPilotDuration("60-Day Field Sandbox (4 Key Intersections)");
+      setCustomCriteriaList([
+        { id: "c-1", name: "Peak Idling Reduction", target: "≥25% decrease in commuter wait time", weight: 35, mandatory: true },
+        { id: "c-2", name: "Edge Camera Uptime", target: "≥99.5% operational availability", weight: 30, mandatory: true },
+        { id: "c-3", name: "Green Corridor Response", target: "Under 200ms emergency pre-emption", weight: 20, mandatory: true },
+        { id: "c-4", name: "Local PWD API Sync", target: "Direct API sync with ITMS server", weight: 15, mandatory: false },
+      ]);
+    } else if (type === "WATER_IOT") {
+      setTitle("Real-Time Bacterial & Heavy Metal Contamination Detection in Rural Water Schemes");
+      setDomain("CleanTech & Water");
+      setBudgetMin("1000000");
+      setBudgetMax("2500000");
+      setDescription(
+        "Jal Jeevan Mission Maharashtra seeks ultra-low-cost IoT sensor pods capable of operating without grid power to alert gram panchayat water operators of biological contamination within 15 minutes."
+      );
+      setDeliveryWindow("Solar Battery-Free 15-Minute Continuous Sampling");
+      setPilotDuration("45-Day Field Sandbox (6 Village Reservoirs)");
+      setCustomCriteriaList([
+        { id: "c-1", name: "Bacterial Alert Latency", target: "Alert generated within ≤15 minutes", weight: 40, mandatory: true },
+        { id: "c-2", name: "IP68 Hardware Durability", target: "Solar powered, zero grid connection", weight: 30, mandatory: true },
+        { id: "c-3", name: "Marathi SMS Broadcast", target: "Direct Marathi alerts to Gram Panchayat Jal Surakshak", weight: 30, mandatory: true },
+      ]);
+    }
+  };
+
+  const handleAddCriteria = () => {
+    setCustomCriteriaList((prev) => [
+      ...prev,
+      {
+        id: `c-${Date.now()}`,
+        name: "",
+        target: "",
+        weight: 20,
+        mandatory: true,
+      },
+    ]);
+  };
+
+  const handleUpdateCriteria = (id: string, field: keyof CustomCriterion, value: any) => {
+    setCustomCriteriaList((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, [field]: value } : item))
+    );
+  };
+
+  const handleRemoveCriteria = (id: string) => {
+    setCustomCriteriaList((prev) => prev.filter((item) => item.id !== id));
+  };
 
   // Initial fetch of challenges
   useEffect(() => {
@@ -37,44 +130,15 @@ export default function DepartmentDashboardPage() {
       const data = await res.json();
       if (data.success && data.data.length > 0) {
         setChallenges(data.data);
-      } else {
-        // Fallback default challenges for visual demo
-        setChallenges([
-          {
-            id: "ch-1",
-            title: "AI-Powered Adaptive Traffic Congestion Reduction for High-Density Corridors",
-            domain: "Smart Cities",
-            budgetMin: 1500000,
-            budgetMax: 3500000,
-            status: "open",
-            description: "Pune Smart City requires edge-computing AI to autonomously synchronize traffic lights across 15 junctions.",
-            _count: { applications: 3 }
-          },
-          {
-            id: "ch-2",
-            title: "Real-Time Bacterial Contamination Telemetry in Rural Water Schemes",
-            domain: "CleanTech",
-            budgetMin: 1000000,
-            budgetMax: 2500000,
-            status: "open",
-            description: "Jal Jeevan Mission Maharashtra seeks ultra-low-cost IoT sensor pods operating without grid power.",
-            _count: { applications: 2 }
-          }
-        ]);
+        // Default selection
+        if (!selectedChallenge) {
+          const midDay = data.data.find((c: any) => c.title.includes("Mid-Day Meal")) || data.data[0];
+          setSelectedChallenge(midDay);
+          handleTriggerAiMatch(midDay);
+        }
       }
     } catch (e) {
-      setChallenges([
-        {
-          id: "ch-1",
-          title: "AI-Powered Adaptive Traffic Congestion Reduction for High-Density Corridors",
-          domain: "Smart Cities",
-          budgetMin: 1500000,
-          budgetMax: 3500000,
-          status: "open",
-          description: "Pune Smart City requires edge-computing AI to autonomously synchronize traffic lights across 15 junctions.",
-          _count: { applications: 3 }
-        }
-      ]);
+      console.error("Failed to fetch challenges:", e);
     }
   };
 
@@ -102,35 +166,65 @@ export default function DepartmentDashboardPage() {
   };
 
   const simulateAiMatches = (challenge: any) => {
-    setAiMatches([
-      {
-        startupId: "st-1",
-        companyName: "NeuroTraffic AI Solutions",
-        dpiitNumber: "DPIIT-MH-2023-8812",
-        domain: "Smart Cities, AI/ML, IoT",
-        matchScore: 94,
-        matchingKeywords: ["traffic", "edge", "computer vision", "cameras"],
-        verified: true,
-        fitLevel: "High",
-        rationale: "Proven edge YOLOv8 controller with prior Pimpri pilot validation. 99.4% uptime compliance."
-      },
-      {
-        startupId: "st-2",
-        companyName: "AquaPure Telemetry Systems",
-        dpiitNumber: "DPIIT-MH-2022-4521",
-        domain: "CleanTech, Water, IoT",
-        matchScore: 68,
-        matchingKeywords: ["sensor", "iot"],
-        verified: true,
-        fitLevel: "Moderate",
-        rationale: "High hardware reliability, but primary core domain is hydraulic sensors rather than optical traffic."
-      }
-    ]);
+    if (challenge.title?.includes("Mid-Day Meal")) {
+      setAiMatches([
+        {
+          startupId: "st-food-1",
+          companyName: "NutriThermal IoT Labs Pvt Ltd",
+          dpiitNumber: "DPIIT-MH-2023-9182",
+          domain: "AgriTech, IoT, Cold-Chain Logistics",
+          matchScore: 96,
+          matchingKeywords: ["thermal retention", "fssai", "temperature probe", "delivery window"],
+          verified: true,
+          fitLevel: "High",
+          rationale: "Proprietary phase-change insulated containers maintain >68°C for 3.5 hours. Automated Bluetooth temperature logger reports GPS timestamps upon school delivery."
+        },
+        {
+          startupId: "st-food-2",
+          companyName: "MahaPoshak AgriTech",
+          dpiitNumber: "DPIIT-MH-2022-7714",
+          domain: "Nutrition, Public Health, Supply Chain",
+          matchScore: 82,
+          matchingKeywords: ["fssai", "school meal", "quality audit"],
+          verified: true,
+          fitLevel: "High",
+          rationale: "Certified centralized commercial kitchen in Haveli taluka with existing FSSAI Grade A rating and automated nutrient calorie lab certification."
+        }
+      ]);
+    } else {
+      setAiMatches([
+        {
+          startupId: "st-1",
+          companyName: "NeuroTraffic AI Solutions",
+          dpiitNumber: "DPIIT-MH-2023-8812",
+          domain: "Smart Cities, AI/ML, IoT",
+          matchScore: 94,
+          matchingKeywords: ["traffic", "edge", "computer vision", "cameras"],
+          verified: true,
+          fitLevel: "High",
+          rationale: "Proven edge YOLOv8 controller with prior Pimpri pilot validation. 99.4% uptime compliance."
+        },
+        {
+          startupId: "st-2",
+          companyName: "AquaPure Telemetry Systems",
+          dpiitNumber: "DPIIT-MH-2022-4521",
+          domain: "CleanTech, Water, IoT",
+          matchScore: 68,
+          matchingKeywords: ["sensor", "iot"],
+          verified: true,
+          fitLevel: "Moderate",
+          rationale: "High hardware reliability, but primary core domain is hydraulic sensors rather than optical traffic."
+        }
+      ]);
+    }
   };
 
   const handlePublishTender = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
+
+    const formattedRequirements = `Delivery Window: ${deliveryWindow} | Pilot Duration: ${pilotDuration}`;
+    const formattedCriteria = JSON.stringify(customCriteriaList);
 
     try {
       const res = await fetch("http://localhost:5000/api/challenges", {
@@ -141,39 +235,58 @@ export default function DepartmentDashboardPage() {
           title,
           description,
           domain,
-          budgetMin,
-          budgetMax,
-          requirements
+          budgetMin: Number(budgetMin),
+          budgetMax: Number(budgetMax),
+          requirements: formattedRequirements,
+          evaluationCriteria: formattedCriteria,
         })
       });
       const data = await res.json();
       if (data.success) {
-        setSuccessNotice("Tender successfully published under GFR 2017 Rules! AI is now indexing eligible startups.");
+        setSuccessNotice("Tender with Custom Criteria successfully published! AI has indexed matching DPIIT startups.");
         setShowPublishModal(false);
         fetchChallenges();
-        setTimeout(() => setSuccessNotice(""), 5000);
+        setTimeout(() => setSuccessNotice(""), 6000);
       }
     } catch (e) {
-      // Local addition
-      setChallenges((prev) => [
-        {
-          id: `ch-custom-${Date.now()}`,
-          title,
-          description,
-          domain,
-          budgetMin: Number(budgetMin),
-          budgetMax: Number(budgetMax),
-          status: "open",
-          _count: { applications: 0 }
-        },
-        ...prev
-      ]);
-      setSuccessNotice("Tender successfully published under GFR 2017 Rules! AI is now indexing eligible startups.");
+      // Local addition for smooth offline demo
+      const newCh = {
+        id: `ch-custom-${Date.now()}`,
+        title,
+        description,
+        domain,
+        budgetMin: Number(budgetMin),
+        budgetMax: Number(budgetMax),
+        requirements: formattedRequirements,
+        evaluationCriteria: formattedCriteria,
+        status: "open",
+        _count: { applications: 0 }
+      };
+      setChallenges((prev) => [newCh, ...prev]);
+      setSelectedChallenge(newCh);
+      setSuccessNotice("Tender with Custom Criteria successfully published! AI has indexed matching DPIIT startups.");
       setShowPublishModal(false);
-      setTimeout(() => setSuccessNotice(""), 5000);
+      setTimeout(() => setSuccessNotice(""), 6000);
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  // Helper to parse evaluation criteria
+  const getParsedCriteria = (criteriaRaw: any): CustomCriterion[] => {
+    if (!criteriaRaw) return [];
+    try {
+      if (typeof criteriaRaw === "string" && (criteriaRaw.startsWith("[") || criteriaRaw.startsWith("{"))) {
+        const parsed = JSON.parse(criteriaRaw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch (e) {}
+
+    return [
+      { id: "c-def-1", name: "Technical Feasibility & Pilot SLA", target: String(criteriaRaw), weight: 40, mandatory: true },
+      { id: "c-def-2", name: "Cost Efficiency & Scaling", target: "Within departmental budget ceiling", weight: 30, mandatory: true },
+      { id: "c-def-3", name: "DPIIT Sandbox Readiness", target: "GFR 2017 Rule 170 compliance", weight: 30, mandatory: true },
+    ];
   };
 
   return (
@@ -187,12 +300,12 @@ export default function DepartmentDashboardPage() {
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="font-bold text-slate-100 text-sm sm:text-base">Pune Smart City Development Corp (PSCDCL)</span>
+                <span className="font-bold text-slate-100 text-sm sm:text-base">Pune Smart City & District Administration</span>
                 <span className="bg-amber-500/10 text-amber-400 border border-amber-500/30 text-[10px] font-bold px-2 py-0.5 rounded-full">
                   Govt of Maharashtra
                 </span>
               </div>
-              <p className="text-xs text-slate-400">Urban Development Department • District: Pune</p>
+              <p className="text-xs text-slate-400">Public Procurement & Sandbox Pilots Authority • District: Pune</p>
             </div>
           </div>
 
@@ -202,7 +315,7 @@ export default function DepartmentDashboardPage() {
               className="bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-xl shadow-lg shadow-amber-500/20 flex items-center gap-2 transition-all hover:scale-[1.02]"
             >
               <PlusCircle className="w-4 h-4" />
-              <span>Publish Tender</span>
+              <span>Create Custom Tender</span>
             </button>
             <Link
               href="/login"
@@ -237,20 +350,20 @@ export default function DepartmentDashboardPage() {
 
           <div className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800">
             <div className="flex items-center justify-between text-slate-400 mb-2">
-              <span className="text-xs font-semibold uppercase tracking-wider">Sandbox Pilots</span>
-              <Clock className="w-4 h-4 text-blue-400" />
+              <span className="text-xs font-semibold uppercase tracking-wider">Mid-Day Meal & Pilots</span>
+              <Utensils className="w-4 h-4 text-emerald-400" />
             </div>
-            <div className="text-2xl font-black text-white">1 Active</div>
-            <p className="text-xs text-slate-400 mt-1">Swargate Junction (60 Days)</p>
+            <div className="text-2xl font-black text-white">45 Schools</div>
+            <p className="text-xs text-slate-400 mt-1">Strict 10:30-11:45 AM window</p>
           </div>
 
           <div className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800">
             <div className="flex items-center justify-between text-slate-400 mb-2">
-              <span className="text-xs font-semibold uppercase tracking-wider">Direct Procurement</span>
-              <Award className="w-4 h-4 text-emerald-400" />
+              <span className="text-xs font-semibold uppercase tracking-wider">Sandbox Pilots</span>
+              <Clock className="w-4 h-4 text-blue-400" />
             </div>
-            <div className="text-2xl font-black text-white">₹ 15.0 Lakhs</div>
-            <p className="text-xs text-slate-400 mt-1">GFR 2017 Rule 170 waived</p>
+            <div className="text-2xl font-black text-white">2 Active</div>
+            <p className="text-xs text-slate-400 mt-1">60-Day Field Sandboxes</p>
           </div>
 
           <div className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800">
@@ -258,8 +371,8 @@ export default function DepartmentDashboardPage() {
               <span className="text-xs font-semibold uppercase tracking-wider">Matched Startups</span>
               <Sparkles className="w-4 h-4 text-purple-400" />
             </div>
-            <div className="text-2xl font-black text-white">12 Verified</div>
-            <p className="text-xs text-slate-400 mt-1">Ready for automated pilot</p>
+            <div className="text-2xl font-black text-white">14 Verified</div>
+            <p className="text-xs text-slate-400 mt-1">DPIIT recognition verified</p>
           </div>
         </div>
 
@@ -273,10 +386,23 @@ export default function DepartmentDashboardPage() {
           {/* Left Column: Department Tenders */}
           <div className="lg:col-span-7 space-y-4">
             <div className="flex items-center justify-between mb-2">
-              <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                <span>Published Department Asks</span>
-                <span className="text-xs text-slate-400 font-normal">({challenges.length} active)</span>
-              </h2>
+              <div>
+                <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                  <span>Published Department Tenders & Asks</span>
+                  <span className="text-xs text-slate-400 font-normal">({challenges.length} active)</span>
+                </h2>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Click any tender to inspect departmental criteria and AI-screened DPIIT startups.
+                </p>
+              </div>
+
+              <button
+                onClick={() => setShowPublishModal(true)}
+                className="text-xs font-bold text-amber-400 hover:text-amber-300 flex items-center gap-1"
+              >
+                <PlusCircle className="w-3.5 h-3.5" />
+                <span>New Tender</span>
+              </button>
             </div>
 
             {challenges.map((ch) => (
@@ -304,7 +430,16 @@ export default function DepartmentDashboardPage() {
                 </div>
 
                 <h3 className="font-bold text-base text-white mb-2">{ch.title}</h3>
-                <p className="text-xs text-slate-400 line-clamp-2 mb-4">{ch.description}</p>
+                <p className="text-xs text-slate-400 line-clamp-2 mb-3">{ch.description}</p>
+
+                {/* Requirements / Time Window Highlight */}
+                {ch.requirements && (
+                  <div className="mb-4 p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 flex items-center gap-2 text-xs text-slate-300">
+                    <Clock className="w-4 h-4 text-amber-400 shrink-0" />
+                    <span className="font-bold text-amber-400">Execution Window:</span>
+                    <span className="text-slate-300 line-clamp-1">{ch.requirements}</span>
+                  </div>
+                )}
 
                 <div className="flex items-center justify-between pt-3 border-t border-slate-800/80">
                   <div className="flex items-center gap-1.5 text-xs text-slate-400">
@@ -320,7 +455,7 @@ export default function DepartmentDashboardPage() {
                     className="flex items-center gap-1.5 text-xs font-bold text-amber-400 hover:text-amber-300 group"
                   >
                     <Sparkles className="w-3.5 h-3.5 text-amber-400 animate-pulse" />
-                    <span>Run AI Matching</span>
+                    <span>Inspect Criteria & Matches</span>
                     <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
                   </button>
                 </div>
@@ -328,8 +463,72 @@ export default function DepartmentDashboardPage() {
             ))}
           </div>
 
-          {/* Right Column: AI Startups Pushed for Selected Challenge */}
-          <div className="lg:col-span-5">
+          {/* Right Column: Tender Criteria & AI Startups Matching */}
+          <div className="lg:col-span-5 space-y-6">
+            {/* Government Needs & Custom Criteria Card */}
+            {selectedChallenge && (
+              <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
+                <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+                  <div className="flex items-center gap-2">
+                    <Sliders className="w-4 h-4 text-amber-400" />
+                    <h3 className="font-bold text-sm text-white">Government Needs & Custom Criteria</h3>
+                  </div>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-md border border-amber-500/20">
+                    Department Specs
+                  </span>
+                </div>
+
+                {/* Delivery Time Window Highlight */}
+                <div className="p-3.5 rounded-xl bg-amber-500/5 border border-amber-500/20 space-y-1">
+                  <div className="flex items-center gap-2 text-xs font-bold text-amber-400">
+                    <Timer className="w-4 h-4" />
+                    <span>Mandatory Delivery & Execution Window</span>
+                  </div>
+                  <p className="text-xs text-slate-200 font-medium">
+                    {selectedChallenge.requirements || "Standard Government Office Hours / Milestone Schedule"}
+                  </p>
+                </div>
+
+                {/* Criteria Table */}
+                <div>
+                  <h4 className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
+                    Custom Quality & Evaluation Criteria
+                  </h4>
+                  <div className="space-y-2">
+                    {getParsedCriteria(selectedChallenge.evaluationCriteria).map((c, idx) => (
+                      <div
+                        key={c.id || idx}
+                        className="p-3 rounded-xl bg-slate-950 border border-slate-800/80 flex items-start justify-between gap-3 text-xs"
+                      >
+                        <div className="space-y-0.5">
+                          <div className="flex items-center gap-2">
+                            <span className="font-bold text-slate-200">{c.name}</span>
+                            {c.mandatory && (
+                              <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.2 rounded bg-red-500/10 text-red-400 border border-red-500/30">
+                                Mandatory
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-slate-400 text-[11px] leading-relaxed">{c.target}</p>
+                        </div>
+                        {c.weight && (
+                          <span className="shrink-0 text-slate-400 font-mono text-[11px] bg-slate-900 px-2 py-0.5 rounded border border-slate-800">
+                            {c.weight}% Weight
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-xl bg-slate-950 border border-slate-800/80 flex items-center gap-2 text-xs text-slate-400">
+                  <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <span>Statutory Exemption: GFR 2017 Rule 170 applied for 60-day field sandbox.</span>
+                </div>
+              </div>
+            )}
+
+            {/* AI Startup Matching Engine */}
             <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-6 sticky top-24">
               <div className="flex items-center justify-between pb-4 border-b border-slate-800 mb-4">
                 <div className="flex items-center gap-2">
@@ -338,7 +537,7 @@ export default function DepartmentDashboardPage() {
                 </div>
                 {selectedChallenge && (
                   <span className="text-[11px] font-semibold text-amber-400 bg-amber-400/10 px-2 py-0.5 rounded-full border border-amber-400/20">
-                    Active Filter
+                    Live NLTK Match
                   </span>
                 )}
               </div>
@@ -356,17 +555,17 @@ export default function DepartmentDashboardPage() {
               ) : isMatchingLoading ? (
                 <div className="py-12 text-center">
                   <div className="w-8 h-8 border-2 border-amber-500 border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
-                  <p className="text-xs text-slate-400">Scanning Maharashtra startup repository via NLTK...</p>
+                  <p className="text-xs text-slate-400">Matching DPIIT startups against custom criteria...</p>
                 </div>
               ) : (
                 <div className="space-y-4">
                   <div className="p-3 bg-slate-950/80 rounded-xl border border-slate-800 text-xs">
-                    <span className="text-slate-400">Target Tender: </span>
-                    <span className="font-semibold text-slate-200">{selectedChallenge.title}</span>
+                    <span className="text-slate-400">Evaluating Startups for: </span>
+                    <span className="font-semibold text-slate-200 line-clamp-1">{selectedChallenge.title}</span>
                   </div>
 
                   <p className="text-xs text-slate-400">
-                    Showing top startups matching this ask by domain, past pilots, and technical capabilities:
+                    Top startups matching the departmental delivery window & quality benchmarks:
                   </p>
 
                   <div className="space-y-3">
@@ -403,7 +602,7 @@ export default function DepartmentDashboardPage() {
                         <div className="pt-2 flex items-center justify-between">
                           <span className="text-[11px] text-emerald-400 font-semibold flex items-center gap-1">
                             <CheckCircle2 className="w-3.5 h-3.5" />
-                            <span>DPIIT Sandbox Ready</span>
+                            <span>Criteria Verified</span>
                           </span>
 
                           <button
@@ -423,10 +622,10 @@ export default function DepartmentDashboardPage() {
         </div>
       </main>
 
-      {/* Publish Tender Modal */}
+      {/* Publish Custom Tender Modal with Dynamic Criteria Builder */}
       {showPublishModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-xl w-full p-6 sm:p-8 shadow-2xl relative">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md overflow-y-auto">
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-3xl w-full p-6 sm:p-8 shadow-2xl relative my-8 max-h-[92vh] flex flex-col">
             <button
               onClick={() => setShowPublishModal(false)}
               className="absolute right-6 top-6 text-slate-400 hover:text-white"
@@ -434,15 +633,64 @@ export default function DepartmentDashboardPage() {
               <X className="w-5 h-5" />
             </button>
 
-            <div className="flex items-center gap-2 mb-2">
+            <div className="flex items-center gap-2 mb-1">
               <Building2 className="w-5 h-5 text-amber-400" />
-              <h3 className="text-xl font-bold text-white">Publish New Department Tender</h3>
+              <h3 className="text-xl font-bold text-white">Create Custom Government Tender & Criteria</h3>
             </div>
             <p className="text-xs text-slate-400 mb-6">
-              Compliant with Maharashtra State Startup Policy & GFR 2017 Rule 170.
+              Define operational needs, delivery time intervals, and custom evaluation benchmarks under GFR 2017 Rule 170.
             </p>
 
-            <form onSubmit={handlePublishTender} className="space-y-4">
+            {/* 1-Click Government Template Presets */}
+            <div className="mb-6 p-3.5 rounded-2xl bg-slate-950 border border-slate-800">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs font-bold text-amber-400 flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>1-Click Government Templates:</span>
+                </span>
+                <span className="text-[10px] text-slate-500">Auto-fills criteria & schedule</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  onClick={() => applyPreset("MIDDAY_MEAL")}
+                  className="p-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 text-left transition"
+                >
+                  <div className="font-bold text-xs text-amber-300 flex items-center gap-1">
+                    <Utensils className="w-3 h-3" />
+                    <span>Mid-Day Meal Scheme</span>
+                  </div>
+                  <p className="text-[10px] text-slate-400 mt-0.5">PM-POSHAN 10:30-11:45 AM window</p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => applyPreset("TRAFFIC_AI")}
+                  className="p-2.5 rounded-xl border border-slate-800 bg-slate-900 hover:bg-slate-800 text-left transition"
+                >
+                  <div className="font-bold text-xs text-blue-300 flex items-center gap-1">
+                    <Clock className="w-3 h-3" />
+                    <span>Smart City Traffic AI</span>
+                  </div>
+                  <p className="text-[10px] text-slate-400 mt-0.5">Edge YOLOv8 latency criteria</p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => applyPreset("WATER_IOT")}
+                  className="p-2.5 rounded-xl border border-slate-800 bg-slate-900 hover:bg-slate-800 text-left transition"
+                >
+                  <div className="font-bold text-xs text-emerald-300 flex items-center gap-1">
+                    <ShieldCheck className="w-3 h-3" />
+                    <span>Rural Water Telemetry</span>
+                  </div>
+                  <p className="text-[10px] text-slate-400 mt-0.5">15-min contamination alarm</p>
+                </button>
+              </div>
+            </div>
+
+            {/* Scrollable Form Body */}
+            <form onSubmit={handlePublishTender} className="space-y-4 overflow-y-auto pr-2">
               <div>
                 <label className="block text-xs font-semibold text-slate-400 mb-1">
                   Tender Title / Problem Statement
@@ -452,29 +700,27 @@ export default function DepartmentDashboardPage() {
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g. AI-Based Real-time Water Quality Monitoring"
                   className="w-full px-4 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500"
                 />
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-400 mb-1">
-                  Domain / Sector
-                </label>
-                <select
-                  value={domain}
-                  onChange={(e) => setDomain(e.target.value)}
-                  className="w-full px-4 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500"
-                >
-                  <option>Smart Cities</option>
-                  <option>CleanTech & Water</option>
-                  <option>AgriTech</option>
-                  <option>Public Health</option>
-                  <option>Education Tech</option>
-                </select>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-400 mb-1">
+                    Domain / Sector
+                  </label>
+                  <select
+                    value={domain}
+                    onChange={(e) => setDomain(e.target.value)}
+                    className="w-full px-4 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  >
+                    <option>Public Health & Nutrition</option>
+                    <option>Smart Cities</option>
+                    <option>CleanTech & Water</option>
+                    <option>AgriTech</option>
+                    <option>Education Tech</option>
+                  </select>
+                </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-400 mb-1">
                     Min Budget (₹)
@@ -501,31 +747,122 @@ export default function DepartmentDashboardPage() {
 
               <div>
                 <label className="block text-xs font-semibold text-slate-400 mb-1">
-                  Scope of Work & Challenge Details
+                  Scope of Work & Operational Needs
                 </label>
                 <textarea
                   required
-                  rows={3}
+                  rows={2}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Detail the operational challenge, field testbed, and required outcomes..."
-                  className="w-full px-4 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  className="w-full px-4 py-2 bg-slate-950 border border-slate-800 rounded-xl text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500"
                 />
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-400 mb-1">
-                  Technical Requirements & Uptime Specs
-                </label>
-                <input
-                  type="text"
-                  value={requirements}
-                  onChange={(e) => setRequirements(e.target.value)}
-                  className="w-full px-4 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500"
-                />
+              {/* Execution Interval & Delivery Window */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-2xl bg-slate-950 border border-slate-800">
+                <div>
+                  <label className="block text-xs font-bold text-amber-400 mb-1 flex items-center gap-1.5">
+                    <Timer className="w-3.5 h-3.5" />
+                    <span>Strict Time Interval / Delivery Window</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={deliveryWindow}
+                    onChange={(e) => setDeliveryWindow(e.target.value)}
+                    placeholder="e.g. Daily 10:30 AM – 11:45 AM (Strict 75-Min Window)"
+                    className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-blue-400 mb-1 flex items-center gap-1.5">
+                    <Clock className="w-3.5 h-3.5" />
+                    <span>Pilot Duration / Sandbox Timeline</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={pilotDuration}
+                    onChange={(e) => setPilotDuration(e.target.value)}
+                    placeholder="e.g. 60-Day Field Sandbox (10 Pilot Schools)"
+                    className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
               </div>
 
-              <div className="pt-2 flex items-center justify-end gap-3">
+              {/* Dynamic Custom Evaluation Criteria Builder */}
+              <div className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <span className="text-xs font-bold text-white flex items-center gap-1.5">
+                      <Sliders className="w-3.5 h-3.5 text-amber-400" />
+                      <span>Custom Evaluation & Quality Criteria Builder</span>
+                    </span>
+                    <p className="text-[10px] text-slate-400">
+                      Specify exact thresholds (temperature, nutritional calories, delay penalties, IoT telemetry)
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleAddCriteria}
+                    className="text-xs font-bold text-amber-400 hover:text-amber-300 bg-amber-500/10 hover:bg-amber-500/20 px-2.5 py-1 rounded-lg border border-amber-500/30 transition flex items-center gap-1"
+                  >
+                    <PlusCircle className="w-3.5 h-3.5" />
+                    <span>Add Criterion</span>
+                  </button>
+                </div>
+
+                <div className="space-y-2">
+                  {customCriteriaList.map((crit) => (
+                    <div
+                      key={crit.id}
+                      className="grid grid-cols-12 gap-2 p-2.5 rounded-xl bg-slate-900 border border-slate-800 items-center text-xs"
+                    >
+                      <div className="col-span-12 sm:col-span-4">
+                        <input
+                          type="text"
+                          required
+                          placeholder="Criterion Name (e.g. Thermal Retention)"
+                          value={crit.name}
+                          onChange={(e) => handleUpdateCriteria(crit.id, "name", e.target.value)}
+                          className="w-full px-2.5 py-1.5 bg-slate-950 border border-slate-700 rounded-md text-slate-100 text-xs"
+                        />
+                      </div>
+                      <div className="col-span-12 sm:col-span-5">
+                        <input
+                          type="text"
+                          required
+                          placeholder="Target Benchmark (e.g. ≥65°C on delivery)"
+                          value={crit.target}
+                          onChange={(e) => handleUpdateCriteria(crit.id, "target", e.target.value)}
+                          className="w-full px-2.5 py-1.5 bg-slate-950 border border-slate-700 rounded-md text-slate-100 text-xs"
+                        />
+                      </div>
+                      <div className="col-span-6 sm:col-span-2 flex items-center gap-2">
+                        <input
+                          type="number"
+                          placeholder="Weight %"
+                          value={crit.weight}
+                          onChange={(e) => handleUpdateCriteria(crit.id, "weight", Number(e.target.value))}
+                          className="w-16 px-2 py-1.5 bg-slate-950 border border-slate-700 rounded-md text-slate-100 text-xs"
+                        />
+                        <span className="text-[10px] text-slate-400">%</span>
+                      </div>
+                      <div className="col-span-6 sm:col-span-1 flex items-center justify-end">
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveCriteria(crit.id)}
+                          className="text-slate-500 hover:text-red-400 p-1"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="pt-3 flex items-center justify-end gap-3 border-t border-slate-800">
                 <button
                   type="button"
                   onClick={() => setShowPublishModal(false)}
@@ -536,9 +873,10 @@ export default function DepartmentDashboardPage() {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white font-bold text-xs shadow-lg shadow-amber-500/20"
+                  className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white font-bold text-xs shadow-lg shadow-amber-500/20 flex items-center gap-2"
                 >
-                  {isSubmitting ? "Publishing..." : "Publish & Notify Matching Startups"}
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>{isSubmitting ? "Publishing Tender..." : "Publish Tender & Criteria"}</span>
                 </button>
               </div>
             </form>
