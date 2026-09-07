@@ -45,6 +45,7 @@
 - **Implementation Plan:** Published step-by-step technical plan in `docs/implementation_plan.md`.
 - **Documentation:** Updated root `README.md` to reflect SQLite, lightweight AI, and 3-member team roles.
 - **CI/CD:** Configured GitHub Actions workflow with mandatory `CHANGES.md` verification.
+- **Lockfiles:** Committed and pushed `frontend/package-lock.json` and `backend/package-lock.json` to enable deterministic `npm ci` in GitHub Actions.
 
 ---
 
