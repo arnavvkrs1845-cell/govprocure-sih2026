@@ -6,6 +6,20 @@
 
 ## 📅 Log Entries
 
+### [2026-09-07] — Comparative Growth & Enterprise Benchmark Analytics
+
+#### 🎨 Frontend Boss & ⚙️ Backend Boss
+- **Comparative Growth & Vendor ROI Visualizer (`GrowthComparisonChart.tsx`):**
+  - Built institutional dual-series Recharts visualization comparing agile DPIIT Startups against Enterprise Incumbents (legacy PSU contractors).
+  - Interactive multi-metric toggles for **Growth Velocity (% Tech Adoption)**, **Fiscal Expenditure (₹ Lakhs per District)**, and **Procurement Turnaround (Days to Field Sandbox)**.
+  - Empirical KPI callouts highlighting 4.2x faster adoption, 68% cost reduction, and 89% shorter procurement cycles under GFR 2017 Rule 170 exemptions.
+  - Mounted directly on the Government Department Portal (`dashboard/department/page.tsx`).
+- **Backend Analytics Enrichment (`analytics.controller.ts`):**
+  - Augmented `GET /api/analytics/overview` with quarterly comparative timeline points (`growthComparison.timeline`) and benchmark multipliers.
+- **Verification:**
+  - `tsc --noEmit` passing 100% with 0 errors.
+  - Validated live endpoint `http://localhost:3000/dashboard/department` and proxied `http://localhost:3000/api/analytics/overview` (HTTP 200).
+
 ### [2026-09-07] — Institutional UI Polish & Startup Fast-Track Registration Engine
 
 #### 🎨 Frontend Boss

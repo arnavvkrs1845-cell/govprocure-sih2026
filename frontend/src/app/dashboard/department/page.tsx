@@ -7,6 +7,7 @@ import {
   Clock, ArrowRight, ShieldCheck, Filter, ChevronRight, X, AlertCircle,
   Landmark, Cpu
 } from "lucide-react";
+import GrowthComparisonChart from "@/components/analytics/GrowthComparisonChart";
 
 export default function DepartmentDashboardPage() {
   const [challenges, setChallenges] = useState<any[]>([]);
@@ -260,6 +261,11 @@ export default function DepartmentDashboardPage() {
             <div className="text-2xl font-black text-white">12 Verified</div>
             <p className="text-xs text-slate-400 mt-1">Ready for automated pilot</p>
           </div>
+        </div>
+
+        {/* Growth & Vendor ROI Benchmark Comparison */}
+        <div className="mb-8">
+          <GrowthComparisonChart />
         </div>
 
         {/* Two-Column Section: Tenders on Left, AI Pushed Matches on Right */}
