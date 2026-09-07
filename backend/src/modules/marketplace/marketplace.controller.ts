@@ -1,9 +1,68 @@
+// marketplace.controller.ts — GovProcure
+// Controller handlers for marketplace browsing and AI matching
+
 import { Request, Response } from "express";
 import { PrismaClient } from "@prisma/client";
+import { marketplaceService } from "./marketplace.service";
 
 const prisma = new PrismaClient();
 
 export const marketplaceController = {
+  /**
+   * GET /api/marketplace/search
+   */
+  async search(req: Request, res: Response) {
+    try {
+      const { type, query, domain, district, budgetMax } = req.query;
+      const results = await marketplaceService.searchMarketplace({
+        type: (type as any) || "all",
+        query: query as string,
+        domain: domain as string,
+        district: district as string,
+        budgetMax: budgetMax ? Number(budgetMax) : undefined,
+      });
+
+      res.status(200).json({ success: true, data: results });
+    } catch (error: any) {
+      console.error("Marketplace Search Error:", error);
+      res.status(500).json({ success: false, message: "Search failed", error: error.message });
+    }
+  },
+
+  /**
+   * GET /api/marketplace/match/:challengeId
+   * AI-powered matching of startups against a specific challenge
+   */
+  async getMatches(req: Request, res: Response) {
+    try {
+      const { challengeId } = req.params;
+      if (!challengeId) {
+        return res.status(400).json({ success: false, message: "challengeId is required" });
+      }
+
+      const result = await marketplaceService.getAiMatchesForChallenge(challengeId);
+      res.status(200).json(result);
+    } catch (error: any) {
+      console.error("AI Match Error:", error);
+      res.status(500).json({ success: false, message: "Match evaluation failed", error: error.message });
+    }
+  },
+
+  /**
+   * GET /api/marketplace/recommend/department/:deptId
+   */
+  async getDepartmentRecommendations(req: Request, res: Response) {
+    try {
+      const { deptId } = req.params;
+      const { domain } = req.query;
+      const result = await marketplaceService.getRecommendationsForDepartment(deptId, (domain as string) || "AgriTech");
+      res.status(200).json({ success: true, data: result });
+    } catch (error: any) {
+      console.error("Department Recommendation Error:", error);
+      res.status(500).json({ success: false, message: "Recommendations failed", error: error.message });
+    }
+  },
+
   // GET /api/marketplace/solutions
   async listSolutions(req: Request, res: Response) {
     try {

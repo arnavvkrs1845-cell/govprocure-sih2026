@@ -1,33 +1,70 @@
 // Marketplace Store — GovProcure
-// Zustand store for marketplace search, filters, and results
-// TODO: Implement marketplace state with search, filtering, AI matching
+// Zustand store for marketplace search, filters, and AI matching state
 
-// TODO: Define SearchFilters interface
-// interface SearchFilters {
-//   query: string;
-//   domain: string[];
-//   district: string[];
-//   budgetRange: [number, number];
-//   techStack: string[];
-//   status: string;
-//   sortBy: "relevance" | "date" | "rating";
-//   view: "startups" | "challenges";
-// }
+import { create } from "zustand";
 
-// TODO: Define MarketplaceState interface
-// interface MarketplaceState {
-//   filters: SearchFilters;
-//   results: any[];
-//   isLoading: boolean;
-//   totalResults: number;
-//   currentPage: number;
-//   setFilters: (filters: Partial<SearchFilters>) => void;
-//   search: () => Promise<void>;
-//   loadMore: () => Promise<void>;
-//   resetFilters: () => void;
-// }
+export interface SearchFilters {
+  query: string;
+  domain: string;
+  district: string;
+  budgetMax: number;
+  minMatchScore: number;
+  view: "challenges" | "solutions";
+  sortBy: "relevance" | "date" | "budget";
+}
 
-// TODO: Implement the store
-// export const useMarketplaceStore = create<MarketplaceState>(...)
+export interface AiMatchScore {
+  score: number;
+  matchTier: string;
+  explanation: string;
+  semanticSimilarity: number;
+  domainAlignment: number;
+  budgetCompatibility: number;
+  techAlignment: number;
+}
 
-export {};
+export interface MarketplaceState {
+  filters: SearchFilters;
+  aiMatches: Record<string, AiMatchScore>;
+  isLoading: boolean;
+  selectedChallengeId: string | null;
+
+  setFilters: (filters: Partial<SearchFilters>) => void;
+  setAiMatch: (solutionId: string, match: AiMatchScore) => void;
+  setSelectedChallenge: (challengeId: string | null) => void;
+  resetFilters: () => void;
+}
+
+const defaultFilters: SearchFilters = {
+  query: "",
+  domain: "",
+  district: "",
+  budgetMax: 5000000,
+  minMatchScore: 40,
+  view: "challenges",
+  sortBy: "relevance",
+};
+
+export const useMarketplaceStore = create<MarketplaceState>((set) => ({
+  filters: defaultFilters,
+  aiMatches: {},
+  isLoading: false,
+  selectedChallengeId: null,
+
+  setFilters: (newFilters) =>
+    set((state) => ({
+      filters: { ...state.filters, ...newFilters },
+    })),
+
+  setAiMatch: (solutionId, match) =>
+    set((state) => ({
+      aiMatches: { ...state.aiMatches, [solutionId]: match },
+    })),
+
+  setSelectedChallenge: (challengeId) =>
+    set({ selectedChallengeId: challengeId }),
+
+  resetFilters: () =>
+    set({ filters: defaultFilters, aiMatches: {}, selectedChallengeId: null }),
+}));
+
