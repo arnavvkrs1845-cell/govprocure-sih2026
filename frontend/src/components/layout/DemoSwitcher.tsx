@@ -2,16 +2,17 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Landmark, Rocket, Lock, Layers } from "lucide-react";
+import { Home, Landmark, Rocket, Lock, Layers, UserPlus } from "lucide-react";
 
 export default function DemoSwitcher() {
   const pathname = usePathname();
 
   const links = [
-    { label: "Landing", href: "/", icon: Home },
+    { label: "Home", href: "/", icon: Home },
+    { label: "Register Startup", href: "/register/startup", icon: UserPlus },
     { label: "Govt Portal", href: "/dashboard/department", icon: Landmark },
     { label: "Startup Portal", href: "/dashboard/startup", icon: Rocket },
-    { label: "Dual Login", href: "/login", icon: Lock },
+    { label: "Sign In", href: "/login", icon: Lock },
   ];
 
   return (

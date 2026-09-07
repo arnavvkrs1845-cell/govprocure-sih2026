@@ -21,9 +21,13 @@
   - Modernized `dashboard/department/page.tsx` headers and AI tender selection drawer with `Landmark` and `Cpu` icons.
   - Modernized `dashboard/startup/page.tsx` company banner and AI rate optimizer button with `Rocket` and `Zap` icons.
   - Automated scan confirmed **0 emojis remaining in `frontend/src`**.
+- **Single-Entity Unified Port Consolidation (`http://localhost:3000`):**
+  - Configured Next.js reverse proxy rewrites in `frontend/next.config.mjs` routing `/api/*` requests directly through port 3000 to the backend.
+  - Added "Register Startup" button to the persistent `DemoSwitcher.tsx` floating dock, enabling instant 1-click access to all platform views (Home, Register Startup, Govt Portal, Startup Portal, Sign In) from one unified URL.
+  - Consolidated entire ecosystem (Frontend, Backend APIs, AI Copilot, Pilot Tracking) into a single entity accessible at `http://localhost:3000`.
 - **Type Safety & Build Verification:**
   - Ran `tsc --noEmit` on the entire Next.js project with zero errors.
-  - Validated live endpoints on `http://localhost:3000` and `http://localhost:5000` (HTTP 200).
+  - Validated live proxy response on `http://localhost:3000/api/health` returning HTTP 200.
 
 ### [2026-09-07] — Sprint Day 1: Project Scaffolding, Core Auth & Applications
 
