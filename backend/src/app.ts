@@ -9,11 +9,11 @@ import morgan from "morgan";
 
 import { authRoutes } from "./modules/auth/auth.routes";
 import { pilotRoutes } from "./modules/pilot/pilot.routes";
+import { departmentRoutes } from "./modules/department/department.routes";
+import { procurementRoutes } from "./modules/procurement/procurement.routes";
+import { marketplaceRoutes } from "./modules/marketplace/marketplace.routes";
+import { analyticsRoutes } from "./modules/analytics/analytics.routes";
 // import { startupRoutes } from "./modules/startup/startup.routes";
-// import { departmentRoutes } from "./modules/department/department.routes";
-// import { marketplaceRoutes } from "./modules/marketplace/marketplace.routes";
-// import { procurementRoutes } from "./modules/procurement/procurement.routes";
-// import { analyticsRoutes } from "./modules/analytics/analytics.routes";
 // import { notificationRoutes } from "./modules/notification/notification.routes";
 // import { documentRoutes } from "./modules/document/document.routes";
 // import { scaleRoutes } from "./modules/scale/scale.routes";
@@ -49,12 +49,11 @@ const API_PREFIX = "/api";
 
 // Mount module routes
 app.use(`${API_PREFIX}/auth`, authRoutes);
-// app.use(`${API_PREFIX}/startups`, startupRoutes);
-// app.use(`${API_PREFIX}/departments`, departmentRoutes);
-// app.use(`${API_PREFIX}/marketplace`, marketplaceRoutes);
 app.use(`${API_PREFIX}/pilots`, pilotRoutes);
-// app.use(`${API_PREFIX}/procurement`, procurementRoutes);
-// app.use(`${API_PREFIX}/analytics`, analyticsRoutes);
+app.use(`${API_PREFIX}`, departmentRoutes);
+app.use(`${API_PREFIX}/procurement`, procurementRoutes);
+app.use(`${API_PREFIX}/marketplace`, marketplaceRoutes);
+app.use(`${API_PREFIX}/analytics`, analyticsRoutes);
 // app.use(`${API_PREFIX}/notifications`, notificationRoutes);
 // app.use(`${API_PREFIX}/documents`, documentRoutes);
 // app.use(`${API_PREFIX}/scale`, scaleRoutes);

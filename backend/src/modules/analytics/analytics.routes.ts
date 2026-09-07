@@ -1,5 +1,9 @@
-﻿// analytics.routes.ts — GovProcure
-// TODO: Implement analytics routes
+import { Router } from "express";
+import { analyticsController } from "./analytics.controller";
 
-export {};
+const router = Router();
 
+// GET /api/analytics/overview
+router.get("/overview", analyticsController.getOverview);
+
+export { router as analyticsRoutes };

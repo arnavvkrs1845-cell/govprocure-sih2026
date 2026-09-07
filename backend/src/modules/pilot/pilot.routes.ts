@@ -1,11 +1,9 @@
-// pilot.routes.ts — GovProcure
-// TODO: Implement pilot routes
-
 import { Router } from "express";
 import { pilotController } from "./pilot.controller";
 
 const router = Router();
 
+// ---- Applications Endpoints ----
 // POST /api/pilots/apply
 router.post("/apply", pilotController.applyToChallenge);
 
@@ -17,5 +15,21 @@ router.get("/applications/challenge/:challengeId", pilotController.getChallengeA
 
 // PUT /api/pilots/applications/:id/status
 router.put("/applications/:id/status", pilotController.updateApplicationStatus);
+
+// ---- Pilot Sandbox & Milestone Endpoints ----
+// POST /api/pilots/initiate
+router.post("/initiate", pilotController.initiatePilot);
+
+// GET /api/pilots
+router.get("/", pilotController.listPilots);
+
+// GET /api/pilots/:id
+router.get("/:id", pilotController.getPilotById);
+
+// PUT /api/pilots/milestones/:id
+router.put("/milestones/:id", pilotController.updateMilestone);
+
+// POST /api/pilots/:id/evaluate
+router.post("/:id/evaluate", pilotController.evaluatePilot);
 
 export { router as pilotRoutes };

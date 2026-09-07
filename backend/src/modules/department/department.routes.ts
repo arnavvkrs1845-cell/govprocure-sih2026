@@ -1,5 +1,14 @@
-﻿// department.routes.ts — GovProcure
-// TODO: Implement department routes
+import { Router } from "express";
+import { departmentController } from "./department.controller";
 
-export {};
+const router = Router();
 
+// Challenges endpoints
+router.get("/challenges", departmentController.listChallenges);
+router.get("/challenges/:id", departmentController.getChallengeById);
+router.post("/challenges", departmentController.createChallenge);
+
+// Department profile endpoints
+router.get("/departments/:id", departmentController.getDepartmentProfile);
+
+export { router as departmentRoutes };
