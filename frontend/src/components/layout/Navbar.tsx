@@ -62,30 +62,36 @@ export default function Navbar() {
 
           {/* Desktop nav */}
           <div className="hidden items-center gap-1 md:flex">
-            {navLinks.map((link) => (
-              <button
-                key={link.href}
-                onClick={() => handleNavClick(link.href)}
-                className="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 transition-colors hover:text-french-blue hover:bg-french-blue/5"
-              >
-                {link.label}
-              </button>
-            ))}
+            <a
+              href="/"
+              className="rounded-lg px-3 py-1.5 text-sm font-medium text-slate-700 hover:text-blue-600 hover:bg-slate-100 transition"
+            >
+              Home
+            </a>
+            <a
+              href="/dashboard/department"
+              className="rounded-lg px-3 py-1.5 text-sm font-bold text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200/60 transition flex items-center gap-1.5"
+            >
+              <span>🏛️</span>
+              <span>Govt Portal</span>
+            </a>
+            <a
+              href="/dashboard/startup"
+              className="rounded-lg px-3 py-1.5 text-sm font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200/60 transition flex items-center gap-1.5"
+            >
+              <span>🚀</span>
+              <span>Startup Portal</span>
+            </a>
           </div>
 
           {/* Desktop CTA */}
-          <div className="hidden items-center gap-4 md:flex">
+          <div className="hidden items-center gap-3 md:flex">
             <a
               href="/login"
-              className="text-sm font-medium text-slate-600 transition-colors hover:text-french-blue"
+              className="rounded-full bg-slate-900 px-5 py-2 text-sm font-bold text-white shadow-md hover:bg-slate-800 transition flex items-center gap-1.5"
             >
-              Sign in
-            </a>
-            <a
-              href="/register/startup"
-              className="rounded-full bg-french-blue px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-french-blue-600"
-            >
-              Get started
+              <span>🔐</span>
+              <span>Login / Switch Role</span>
             </a>
           </div>
 

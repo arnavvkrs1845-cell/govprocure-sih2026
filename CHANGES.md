@@ -48,6 +48,9 @@
 - **Environment:** Created `.env` with SQLite connection string, JWT secrets, and port configurations.
 
 #### 🎨 Frontend Boss
+- **Single-Link Unified Navigation (`DemoSwitcher.tsx` & `Navbar.tsx`):**
+  - Added direct links in the top navigation bar to **Home**, **🏛️ Govt Portal**, **🚀 Startup Portal**, and **🔐 Login / Switch Role**.
+  - Mounted a floating **Universal Demo Switcher Dock** at the bottom of every page so you can jump between all components of the website directly from `http://localhost:3000` with a single click.
 - **Dual-Portal Login UI (`(auth)/login/page.tsx`):**
   - Implemented dual-role authentication screen with switching between **🏛️ Maharashtra Government Portal** and **🚀 DPIIT Startup Portal**.
   - Built **1-Click Judge Demo Login** buttons pre-filling credentials for Pune Smart City (`pune.smartcity@maharashtra.gov.in`) and NeuroTraffic AI (`founder@neurotraffic.ai`).

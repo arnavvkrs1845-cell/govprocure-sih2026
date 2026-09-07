@@ -21,6 +21,8 @@ export const metadata: Metadata = {
   ],
 };
 
+import DemoSwitcher from "@/components/layout/DemoSwitcher";
+
 export default function RootLayout({
   children,
 }: {
@@ -30,6 +32,7 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <body className="min-h-screen font-sans antialiased bg-bright-snow text-french-blue">
         <main className="flex-1">{children}</main>
+        <DemoSwitcher />
       </body>
     </html>
   );
