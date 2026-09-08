@@ -32,24 +32,24 @@ interface AdvisorMessage {
 
 const promptStarters = [
   {
+    title: "Swiggy/Zomato vs Magicpin Moats",
+    desc: "Kaggle benchmarks: take-rates, burn & retention",
+    query: "How do Swiggy, Zomato, Magicpin and Foodpanda Kaggle benchmarks compare to our startup?"
+  },
+  {
+    title: "Brutal USP Audit: Do I have a USP?",
+    desc: "Honest critique on whether you have a defensible moat",
+    query: "Critique my startup data: do I have a real defensible USP or am I just copying Zomato?"
+  },
+  {
     title: "Mid-Day Meal Tender Rules",
     desc: "Strict 10:30-11:45 AM window & ≥65°C thermal SLA",
     query: "What are the strict delivery window & thermal retention rules for the Mid-Day Meal tender?"
   },
   {
-    title: "Beating Siemens & Monopolies",
-    desc: "Pricing, speed, and founder SLA advantages",
-    query: "How can our small 12-person startup beat Siemens or L&T on Smart City bids?"
-  },
-  {
-    title: "Waive EMD under GFR 170",
-    desc: "Statutory exemption from EMD & prior turnover",
-    query: "How do I cite GFR 2017 Rule 170 to waive EMD and prior turnover requirements?"
-  },
-  {
-    title: "60-Day Pilot to GeM Contract",
-    desc: "Milestone payouts and statewide commercialization",
-    query: "How do 60-day sandbox milestone payments work and how do we convert to a GeM contract?"
+    title: "Peer Competition Scanner",
+    desc: "Registered startups in our dataset competing with us",
+    query: "Which registered DPIIT startups in our platform dataset are my direct competitors?"
   }
 ];
 
