@@ -6,6 +6,15 @@
 
 ## 📅 Log Entries
 
+### [2026-09-08] — Interactive Probing Gating: Strictly Prevent Premature Charts & Verdicts Until Startup Details Are Provided
+
+#### 🎨 Frontend Boss & ⚙️ Backend Boss
+- **Strict Conversational Gating (`pilot.controller.ts`):**
+  - **Resolved Premature Output Bug:** The AI was previously generating comparison charts and diagnostic audit scores on the very first turn without the founder sharing their business numbers.
+  - **Strict `chart = null` in Phase 1:** During information gathering (when the founder asks *"What is my USP?"*, shares a general idea, or has not yet provided specific prices, margins, or COGS), the AI strictly returns `chart = null`. No graphs or fabricated scores are rendered.
+  - **Two-Stage Gemini API Prompting:** Explicitly passes `hasProvidedBusinessData` flag to the Google Gemini API. If the founder hasn't provided numbers, Gemini is instructed to converse interactively, explain why specifics matter, and probe for their 4 core business metrics rather than jumping to a verdict.
+  - **Phase 2 Trigger Only on Empirical Numbers:** Only once the user provides their selling prices/AOV, gross margin %, or unit cost in current text or conversation history does the AI compute their unit economics, plot the 4-way comparative Recharts bar chart, and break down *"What Is ALREADY THERE"* vs. *"What Is NEW"*.
+
 ### [2026-09-08] — Interactive Two-Phase Company Data Elicitation & White-Space Differentiation Engine ("Already-There" vs. "What's NEW")
 
 #### 🎨 Frontend Boss & ⚙️ Backend Boss

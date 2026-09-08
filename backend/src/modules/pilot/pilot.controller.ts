@@ -470,11 +470,29 @@ Execution Requirements: ${ch.requirements || 'Standard 60-day sandbox pilot'}
 Evaluation Criteria: ${criteriaSummary}`;
       }).join("\n\n");
 
+      // Extract metrics if mentioned in question or conversation history
+      const fullContext = (q + " " + historyText).toLowerCase();
+      const marginMatch = fullContext.match(/(\d{1,2})%\s*(margin|gross)/i) || fullContext.match(/(margin|gross)\s*(\w+\s*)?(\d{1,2})%/i);
+      const discountMatch = fullContext.match(/(\d{1,2})%\s*(discount|promo|burn)/i) || fullContext.match(/(discount|promo|burn)\s*(\w+\s*)?(\d{1,2})%/i);
+      const extractedMargin = marginMatch ? parseInt(marginMatch[1] || marginMatch[3]) : undefined;
+      const extractedDiscount = discountMatch ? parseInt(discountMatch[1] || discountMatch[3]) : undefined;
+
+      // Check for explicit price, cost, or AOV: e.g. ₹500, Rs 5000, 4.5 lakh, 4999/mo, AOV of 280, priced at 1200, sells for 450, 15000/unit
+      const priceMatch =
+        fullContext.match(/(₹|rs\.?|inr|\$)\s*(\d+[\d,]*)(\s*(k|lakh|lakhs|cr|crore|crores))?/i) ||
+        fullContext.match(/\b(\d+[\d,]*)\s*(k|lakh|lakhs|cr|crore|crores)\b/i) ||
+        fullContext.match(/\b(priced?|prices?|pricing|costs?|cogs|aov|fee|fees|sells? for|selling for)\s*(\w+\s*){0,3}(₹|rs\.?|inr|\$)?\s*(\d+[\d,]*)/i);
+
+      // Distinguish if founder has provided specific operational numbers vs high-level gist
+      const hasProvidedBusinessData = Boolean(extractedMargin !== undefined || extractedDiscount !== undefined || priceMatch);
+      const isUspCheck = isUspInitiationQuery(q);
+      const isGistOnly = isUspCheck || !hasProvidedBusinessData;
+
       // 2. Try Calling Real Google Gemini API if key is available
       const activeGeminiKey = geminiApiKey || process.env.GEMINI_API_KEY;
       if (activeGeminiKey) {
         try {
-          const geminiPrompt = `You are GovProcure AI — an elite, omniscient startup mentor and procurement strategist for tech founders (like ChatGPT meets a top Silicon Valley & Indian venture partner).
+          const geminiPrompt = `You are GovProcure AI — an elite, interactive startup mentor and venture strategist for tech founders (like ChatGPT meets a top Silicon Valley & Indian venture partner / Shark Tank judge).
 You have access to live Maharashtra government departmental tenders, registered DPIIT startups, and empirical Kaggle datasets across all major sectors, including industry leaders (Zerodha, Zoho, Qure.ai, John Deere), big incumbents (Zomato, Swiggy, Apollo, Ola, Razorpay), and mediocre/struggling cautionary competitors (Dunzo, Foodpanda, WhiteHat Jr, ZestMoney, generic kit assemblers, generic GPT wrappers).
 
 ACTIVE GOVERNMENT TENDERS:
@@ -489,33 +507,37 @@ FOUNDER MESSAGE:
 PREVIOUS CONVERSATION CONTEXT:
 "${historyText.slice(-600)}"
 
+HAS FOUNDER PROVIDED SPECIFIC BUSINESS DATA (Prices, AOV, Gross Margin %, COGS, or Discount Burn)?
+${hasProvidedBusinessData && !isUspCheck ? "YES — Specific business numbers provided." : "NO — Founder has NOT provided specific operational or pricing numbers yet."}
+
 CRITICAL OPERATING RULES:
-1. Speak naturally, authoritatively, and conversationally like ChatGPT/Gemini. Do NOT output robotic section tags or separate "Shark Tank Audit" headers. All financial rigor, scrutiny, and procurement intelligence must be woven naturally into your conversational reasoning.
-2. In every single response:
-   - Provide incisive diagnostic feedback on the startup's model.
-   - If their numbers are weak or they are just copying big apps, be brutally honest in the text: explain why they currently have no defensible USP against big tech, citing how mediocre/distressed companies from Kaggle datasets failed in this exact trap.
-   - Always provide a clear, high-value strategic solution or pivot (e.g. GFR 2017 Rule 170 60-day sandbox pilots, proprietary IoT telemetry, low-take-rate B2B models).
-   - Always conclude your message by asking an intelligent, direct probing question regarding their startup to continue the interactive dialogue.
-3. Include an inline comparison chart data object comparing their startup to sector leaders, big incumbents, and mediocre/cautionary competitors from Kaggle.
+1. Speak naturally, authoritatively, and conversationally like ChatGPT/Gemini/Claude (or a senior venture partner on Shark Tank). Do NOT output robotic section tags or separate "Shark Tank Audit" headers. All financial scrutiny and procurement intelligence must be woven naturally into your conversational response.
+2. INTERACTIVE 2-STAGE PROTOCOL:
+   - STAGE 1 (If founder has NOT provided specific business numbers yet):
+     * DO NOT output a comparison chart! Set "chart": null.
+     * DO NOT invent fake metrics or declare a premature audit verdict saying they have no USP.
+     * Conversationally acknowledge their vertical/concept. Explain clearly that without their actual product, pricing, and unit economics, any diagnostic or graph would just be guessing.
+     * Interactively ask for the 4 critical business figures:
+       1) Exact product/service and selling prices / Average Order Value (AOV)
+       2) Direct cost (COGS) and gross margin %
+       3) Customer acquisition channels and discount/promo burn %
+       4) Technology moat (proprietary hardware/patents/certifications vs third-party reselling)
+     * Conclude with a friendly, direct probing question inviting them to share their numbers.
+     * In "suggestedFollowUps", provide 3-4 clickable realistic founder answers with numbers (e.g. "We sell B2B SaaS for ₹4,999/mo with 75% margin", "We sell IoT probes for ₹12,000 with 50% margin", "We do 15-min delivery at ₹280 AOV with 14% margin") so the user can easily tap or answer.
+   - STAGE 2 (If founder HAS provided their business numbers):
+     * Benchmark their numbers against our Kaggle empirical datasets: Industry Leader (e.g. Zerodha, Zoho, Qure.ai), Big Incumbents (e.g. Swiggy, Zomato, Apollo), and Mediocre/Cautionary failures (e.g. Dunzo, Foodpanda, WhiteHat Jr).
+     * Isolate what is ALREADY THERE in existing competitors vs. what NEW white-space value they bring (or honestly explain if their model is currently commoditized with zero novelty).
+     * Cite cautionary failure lessons from mediocre Kaggle competitors.
+     * Provide a concrete growth & procurement solution (e.g. GFR 2017 Rule 170 sandbox pilots).
+     * Populate the "chart" object with a 4-way comparative metrics object (Your Startup, Industry Leader, Big Incumbents Avg, Mediocre Peer) using their actual figures.
+     * Always end with an intelligent probing question to continue the interactive dialogue.
 
 Respond strictly in valid JSON format with keys:
 {
   "topic": "Natural topic title (e.g. Unit Economics & Strategic Moat)",
   "legalCitation": "Relevant statutory regulation (e.g. GFR 2017 Rule 170, FSSAI Act, DPDP Act)",
-  "answer": "Complete, natural conversational response. Direct diagnosis, honest USP evaluation referencing leaders and cautionary mediocre peers, clear solution, and ending with an engaging question about their startup.",
-  "chart": {
-    "title": "Chart title",
-    "type": "bar",
-    "leaderName": "Leader name (e.g. Qure.ai)",
-    "incumbentsName": "Big Incumbents Avg",
-    "mediocreName": "Mediocre Peer (e.g. Dunzo / Cautionary)",
-    "metrics": [
-      { "metric": "Gross Margin %", "yourStartup": 18, "industryLeader": 78, "incumbentsAvg": 35, "mediocreCo": 8 },
-      { "metric": "Customer Churn %", "yourStartup": 22, "industryLeader": 4, "incumbentsAvg": 16, "mediocreCo": 42 },
-      { "metric": "Discount Burn %", "yourStartup": 60, "industryLeader": 5, "incumbentsAvg": 32, "mediocreCo": 76 },
-      { "metric": "Repeat Rate %", "yourStartup": 16, "industryLeader": 88, "incumbentsAvg": 45, "mediocreCo": 16 }
-    ]
-  },
+  "answer": "Complete, natural conversational response.",
+  "chart": null,
   "tacticalSteps": ["Actionable step 1", "Actionable step 2", "Actionable step 3"],
   "redFlagsToAvoid": ["Pitfall 1", "Pitfall 2"],
   "suggestedFollowUps": ["Clickable follow-up prompt 1", "Clickable follow-up prompt 2", "Clickable follow-up prompt 3"]
@@ -546,7 +568,7 @@ Respond strictly in valid JSON format with keys:
                   topic: parsedGemini.topic || "Startup Strategy & Growth Advisory",
                   legalCitation: parsedGemini.legalCitation || "GFR 2017 Rule 170",
                   answer: parsedGemini.answer,
-                  chart: parsedGemini.chart,
+                  chart: isGistOnly ? null : (parsedGemini.chart || null),
                   tacticalSteps: parsedGemini.tacticalSteps || [],
                   redFlagsToAvoid: parsedGemini.redFlagsToAvoid || [],
                   suggestedFollowUps: parsedGemini.suggestedFollowUps || [],
@@ -571,56 +593,6 @@ Respond strictly in valid JSON format with keys:
 
       // Detect sector from conversation context
       const sector = detectSectorFromText(q + " " + historyText);
-
-      // Check if user is asking the classic "What is my USP?" initiation question
-      const isUspCheck = isUspInitiationQuery(q);
-
-      // Extract metrics if mentioned
-      const marginMatch = q.match(/(\d{1,2})%\s*(margin|gross)/i) || q.match(/(margin|gross)\s*(\w+\s*)?(\d{1,2})%/i);
-      const discountMatch = q.match(/(\d{1,2})%\s*(discount|promo|burn)/i) || q.match(/(discount|promo|burn)\s*(\w+\s*)?(\d{1,2})%/i);
-      const extractedMargin = marginMatch ? parseInt(marginMatch[1] || marginMatch[3]) : undefined;
-      const extractedDiscount = discountMatch ? parseInt(discountMatch[1] || discountMatch[3]) : undefined;
-
-      // Detect if user provided specific numbers, prices, or operational metrics
-      const hasSpecificPricingOrMetrics =
-        Boolean(extractedMargin) ||
-        Boolean(extractedDiscount) ||
-        /\b(\d+)\s*(k|lakh|lakhs|cr|crore|crores|rs|inr|usd|dollars?|percent|%)\b/i.test(q) ||
-        /\b(priced?|prices?|pricing|costs?|cogs|aov|selling for|sells? for|fee|fees)\s*(\w+\s*){0,3}(\d+|₹|\$)/i.test(q) ||
-        /[₹$]\s*\d+/.test(q) ||
-        (/\b\d{2,}\b/.test(q) && (q.includes("price") || q.includes("cost") || q.includes("margin") || q.includes("discount") || q.includes("aov")));
-
-      const hasHardwareOrIp =
-        q.includes("hardware") ||
-        q.includes("sensor") ||
-        q.includes("probe") ||
-        q.includes("patent") ||
-        q.includes("iot") ||
-        q.includes("telemetry") ||
-        q.includes("bms") ||
-        q.includes("fpga") ||
-        q.includes("dgca") ||
-        q.includes("cdsco") ||
-        q.includes("ais") ||
-        q.includes("clinical") ||
-        q.includes("fpo") ||
-        q.includes("gfr 170") ||
-        q.includes("mid-day") ||
-        q.includes("poshan") ||
-        q.includes("temperature");
-
-      // Distinguish Phase 1 (Gist only) from Phase 2 (Specific numbers/metrics provided)
-      const isGistOnly = isUspCheck || (!hasSpecificPricingOrMetrics && !hasHardwareOrIp);
-
-      const founderNumbers = {
-        grossMargin: extractedMargin ?? (q.includes("50%") ? 50 : q.includes("10%") ? 10 : q.includes("12%") ? 12 : q.includes("14%") ? 14 : 18),
-        churnRate: extractedDiscount && extractedDiscount > 40 ? 24 : 15,
-        discountDependency: extractedDiscount ?? (q.includes("20% discount") ? 55 : 35),
-        repeatRate: extractedMargin && extractedMargin > 40 ? 65 : 22
-      };
-
-      // Generate dynamic Recharts data
-      chart = generateInlineChartData(sector, founderNumbers);
 
       const leadCompany = sector.companies.find(c => c.tier === "incumbent") || sector.companies[0];
       const bestCompany = sector.companies.find(c => c.tier === "leader") || sector.companies[0];
@@ -744,26 +716,49 @@ Once you share your prices and margins, I will isolate **what is already commodi
           `We are a B2B SaaS platform charging ₹4,999/mo with 75% gross margin`
         ];
       } else {
-        // PHASE 2: User provided specific pricing, margins, or operational hardware/IP data!
+        // PHASE 2: User provided specific pricing, margins, or operational numbers!
         // We run the full Kaggle empirical comparison, isolating "Already There" vs "What Is NEW"
+        const founderNumbers = {
+          grossMargin: extractedMargin ?? (priceMatch && fullContext.includes("saas") ? 75 : 35),
+          churnRate: extractedDiscount && extractedDiscount > 30 ? 25 : 12,
+          discountDependency: extractedDiscount ?? (fullContext.includes("discount") ? 25 : 10),
+          repeatRate: extractedMargin && extractedMargin > 40 ? 65 : 22
+        };
+
+        // Generate dynamic Recharts data ONLY here in Phase 2
+        chart = generateInlineChartData(sector, founderNumbers);
+
+        const hasHardwareOrIp =
+          fullContext.includes("hardware") ||
+          fullContext.includes("sensor") ||
+          fullContext.includes("probe") ||
+          fullContext.includes("patent") ||
+          fullContext.includes("iot") ||
+          fullContext.includes("telemetry") ||
+          fullContext.includes("bms") ||
+          fullContext.includes("fpga") ||
+          fullContext.includes("dgca") ||
+          fullContext.includes("cdsco") ||
+          fullContext.includes("clinical");
+
         const hasHighMargin =
           founderNumbers.grossMargin >= 40 ||
-          q.includes("40%") ||
-          q.includes("45%") ||
-          q.includes("50%") ||
-          q.includes("55%") ||
-          q.includes("60%") ||
-          q.includes("65%") ||
-          q.includes("70%");
+          fullContext.includes("40%") ||
+          fullContext.includes("45%") ||
+          fullContext.includes("50%") ||
+          fullContext.includes("55%") ||
+          fullContext.includes("60%") ||
+          fullContext.includes("65%") ||
+          fullContext.includes("70%");
 
         const hasSevereRedFlags =
-          q.includes("10 min") ||
-          q.includes("15 min") ||
-          q.includes("reseller") ||
-          q.includes("wrapper") ||
-          q.includes("dropship") ||
+          fullContext.includes("10 min") ||
+          fullContext.includes("15 min") ||
+          fullContext.includes("reseller") ||
+          fullContext.includes("wrapper") ||
+          fullContext.includes("dropship") ||
           founderNumbers.grossMargin < 22 ||
-          q.includes("discount dependency") ||
+          fullContext.includes("discount dependency") ||
           founderNumbers.discountDependency > 45;
 
         const hasDefensibleMoat = (hasHardwareOrIp || hasHighMargin) && !hasSevereRedFlags;
