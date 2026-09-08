@@ -4,13 +4,14 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
   Rocket, Sparkles, CheckCircle2, Clock, FileText, ArrowRight, ShieldCheck,
-  TrendingUp, Award, DollarSign, AlertCircle, X, ChevronRight, Check, Zap, Sliders, Bot
+  TrendingUp, Award, DollarSign, AlertCircle, X, ChevronRight, Check, Zap, Sliders, Bot, Users
 } from "lucide-react";
 import StartupGrowthLab from "@/components/analytics/StartupGrowthLab";
 import StartupAiAdvisor from "@/components/analytics/StartupAiAdvisor";
+import StartupConsortiumHub from "@/components/consortium/StartupConsortiumHub";
 
 export default function StartupDashboardPage() {
-  const [activeTab, setActiveTab] = useState<"tenders" | "aiAdvisor" | "growthLab" | "pilots">("aiAdvisor");
+  const [activeTab, setActiveTab] = useState<"tenders" | "aiAdvisor" | "growthLab" | "pilots" | "consortium">("consortium");
   const [challenges, setChallenges] = useState<any[]>([]);
   const [selectedChallenge, setSelectedChallenge] = useState<any | null>(null);
   const [showBidModal, setShowBidModal] = useState(false);
@@ -204,6 +205,21 @@ export default function StartupDashboardPage() {
         {/* Segmented Tab Navigation - Minimalist & Clean */}
         <div className="flex items-center gap-2 p-1.5 bg-slate-900/80 border border-slate-800 rounded-2xl mb-6 overflow-x-auto">
           <button
+            onClick={() => setActiveTab("consortium")}
+            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${
+              activeTab === "consortium"
+                ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/20"
+                : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
+            }`}
+          >
+            <Users className="w-4 h-4 text-indigo-400" />
+            <span>Similar Startups & Consortium</span>
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+              Joint Bidding
+            </span>
+          </button>
+
+          <button
             onClick={() => setActiveTab("aiAdvisor")}
             className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${
               activeTab === "aiAdvisor"
@@ -254,6 +270,11 @@ export default function StartupDashboardPage() {
             <span>Active Sandboxes (1)</span>
           </button>
         </div>
+
+        {/* Tab 0: Similar Startups & Joint Bidding Consortium Hub */}
+        {activeTab === "consortium" && (
+          <StartupConsortiumHub />
+        )}
 
         {/* Tab 1: AI Startup Copilot (Clean Gemini / Claude Screen) */}
         {activeTab === "aiAdvisor" && (
