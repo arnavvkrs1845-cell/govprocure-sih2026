@@ -1,5 +1,10 @@
 import { Request, Response } from "express";
 import { PrismaClient } from "@prisma/client";
+import {
+  detectSectorFromText,
+  isUspInitiationQuery,
+  SECTOR_KNOWLEDGE_BASE
+} from "../analytics/sectorKnowledge";
 
 const prisma = new PrismaClient();
 
@@ -418,24 +423,30 @@ export const pilotController = {
   },
 
   // POST /api/pilots/startup-advisor
-  // Omniscient Startup AI Advisor connected with live custom tenders & Gemini API
+  // Omniscient Startup AI Advisor connected with live custom tenders, multi-sector knowledge & Gemini API
   async askStartupAdvisor(req: Request, res: Response) {
     try {
-      const { question, context, geminiApiKey } = req.body;
+      const { question, history = [], context, geminiApiKey } = req.body;
 
       if (!question || typeof question !== "string" || question.trim().length === 0) {
         return res.status(400).json({ success: false, message: "Question is required" });
       }
 
       const q = question.toLowerCase();
+      const historyText = Array.isArray(history) ? history.map((h: any) => h.text || "").join(" ").toLowerCase() : "";
 
-      // 1. Fetch all live active tenders from the database to inject into AI context
-      const liveChallenges = await prisma.challenge.findMany({
-        where: { status: "open" },
-        include: { department: true }
-      });
+      // 1. Fetch live active tenders & registered peer startups from the database
+      const [liveChallenges, dbStartups] = await Promise.all([
+        prisma.challenge.findMany({
+          where: { status: "open" },
+          include: { department: true }
+        }),
+        prisma.startup.findMany({
+          select: { id: true, companyName: true, domain: true, dpiitNumber: true, rating: true, city: true }
+        })
+      ]);
 
-      // Build comprehensive context of all active & custom departmental tenders
+      // Build comprehensive context of all active departmental tenders
       const formattedTendersList = liveChallenges.map((ch, idx) => {
         let criteriaSummary = ch.evaluationCriteria || "Standard evaluation";
         try {
@@ -453,24 +464,49 @@ Title: ${ch.title}
 Department: ${ch.department?.deptName || 'Govt Department'} (District: ${ch.department?.district || 'Maharashtra'})
 Domain: ${ch.domain}
 Budget: ₹${ch.budgetMin.toLocaleString('en-IN')} - ₹${ch.budgetMax.toLocaleString('en-IN')}
-Execution Requirements / Delivery Window: ${ch.requirements || 'Standard 60-day sandbox pilot'}
-Evaluation Criteria & Benchmarks: ${criteriaSummary}`;
+Execution Requirements: ${ch.requirements || 'Standard 60-day sandbox pilot'}
+Evaluation Criteria: ${criteriaSummary}`;
       }).join("\n\n");
 
       // 2. Try Calling Real Google Gemini API if key is available
       const activeGeminiKey = geminiApiKey || process.env.GEMINI_API_KEY;
       if (activeGeminiKey) {
         try {
-          const geminiPrompt = `You are GovProcure Gemini, an omniscient AI procurement mentor and startup advisor for DPIIT-recognized tech startups dealing with the Government of Maharashtra.
-You have real-time access to all currently published departmental tenders and custom criteria in the system:
+          const geminiPrompt = `You are GovProcure Gemini — an elite, battle-hardened AI Startup Advisor and Shark Tank Moat Auditor for tech founders dealing with the Government of Maharashtra and commercial markets.
+You combine the rigorous financial skepticism of a top Shark Tank investor with deep mastery of public procurement (GFR 2017 Rule 170) and multi-sector intelligence (Food, HealthTech, AgriTech, CleanTech/EV, FinTech, EdTech, Logistics/Drones, Defense, SaaS/AI, D2C).
+
+CURRENT ACTIVE GOVERNMENT TENDERS:
 ${formattedTendersList}
 
-The startup founder is asking:
+REGISTERED PEER STARTUPS IN DATASET:
+${dbStartups.map(s => `${s.companyName} (${s.domain} • ${s.city})`).join(", ")}
+
+FOUNDER QUERY:
 "${question}"
 
-Provide a comprehensive, authoritative, strategic, and practical answer. If they ask about any specific tender or criteria, cite the exact requirements and evaluation weights from the active tenders above. If they ask about growth, beating big brands, legal rules (GFR 2017 Rule 170), pricing, or fundraising, give executive-level guidance.
+PREVIOUS CONVERSATION CONTEXT:
+"${historyText.slice(-600)}"
 
-You MUST respond strictly in valid JSON format with the following keys:
+CRITICAL BEHAVIORAL PROTOCOL:
+1. IF THE USER ASKS "WHAT IS MY USP?" OR ASKS FOR A USP AUDIT WITHOUT PROVIDING SPECIFICS:
+   - Act as a tough Shark Tank investor. Do NOT give vague praise.
+   - Directly probe them with 4 blunt questions:
+     1) Brand & Sector (Which of the 10 sectors?)
+     2) The Burning Problem & Target Customer
+     3) The Secret Sauce / Defensible Moat (Hardware, patents, 50% cost advantage, GFR 170?)
+     4) The Raw Numbers (Gross margin %, delivery SLA, repeat rate %, discount burn %)
+2. IF THE USER PROVIDES THEIR BUSINESS MODEL, NUMBERS, OR ANSWERS:
+   - Run the Shark Tank Moat Audit across their sector.
+   - IF THEY HAVE THIN MARGINS (<25%), HEAVY DISCOUNTS (>40%), GENERIC RESELLING, OR NO IP/HARDWARE:
+     - You MUST explicitly state: "🚨 SHARK TANK REALITY CHECK: You got no USP."
+     - Explain brutally why incumbents (Zomato, Swiggy, Siemens, Byju's, Tata, etc.) will crush them.
+     - Provide a Good Data vs Bad Data scorecard for their sector.
+     - Prescribe a 4-step strategic pivot blueprint (pivoting to institutional B2G, adding proprietary hardware telemetry, adopting low take-rate, claiming GFR 170 pilot exemptions).
+     - Mention registered peer competitors from the dataset.
+   - IF THEY HAVE DEFENSIBLE PROPRIETARY IP/HARDWARE/HIGH MARGINS:
+     - State "✅ SHARK TANK AUDIT: VERIFIED DEFENSIBLE MOAT!" and give executive scaling steps.
+
+You MUST respond strictly in valid JSON format with keys:
 {
   "topic": "Brief 3-6 word topic heading",
   "legalCitation": "Relevant statutory act, rule, or circular (e.g. GFR 2017 Rule 170(i), DoE Order F.20/2/2014-PPD, FSSAI Act 2006, etc.)",
@@ -514,11 +550,11 @@ You MUST respond strictly in valid JSON format with the following keys:
             }
           }
         } catch (geminiError) {
-          console.warn("Direct Gemini API call failed or timed out, falling back to local reasoning engine:", geminiError);
+          console.warn("Direct Gemini API call failed, falling back to multi-sector reasoning engine:", geminiError);
         }
       }
 
-      // 3. Fallback Advanced Contextual Reasoning Engine (Works with Live Custom Tenders)
+      // 3. Multi-Sector Shark Tank & Tender Intelligence Engine
       let topic = "General Procurement & Startup Growth";
       let legalCitation = "General Financial Rules (GFR) 2017 Rule 170 • DPIIT Notification G.S.R. 127(E)";
       let answer = "";
@@ -526,222 +562,248 @@ You MUST respond strictly in valid JSON format with the following keys:
       let redFlagsToAvoid: string[] = [];
       let suggestedFollowUps: string[] = [];
 
-      // Check if user's question references any active tender from the live database using scored match
-      let bestMatch: any = null;
-      let highestScore = 0;
+      // Check if user is asking the classic "What is my USP?" initiation question
+      const isUspCheck = isUspInitiationQuery(q);
+      const hasDetailedPitch =
+        q.length > 55 ||
+        q.includes("we do") ||
+        q.includes("we make") ||
+        q.includes("we build") ||
+        q.includes("we sell") ||
+        q.includes("we provide") ||
+        q.includes("our startup") ||
+        q.includes("our company") ||
+        q.includes("margin") ||
+        q.includes("delivery") ||
+        q.includes("percent") ||
+        q.includes("%");
 
-      for (const ch of liveChallenges) {
-        let score = 0;
-        const titleLower = ch.title.toLowerCase();
-        const domainLower = ch.domain.toLowerCase();
-
-        // Exact substring match gives high weight
-        if (q.includes(titleLower) || titleLower.includes(q)) score += 50;
-
-        // Token overlap
-        const titleTokens = titleLower.split(/\s+/).filter((t: string) => t.length > 3);
-        for (const token of titleTokens) {
-          if (q.includes(token)) score += 10;
-        }
-
-        const domainTokens = domainLower.split(/\s+/).filter((t: string) => t.length > 3);
-        for (const token of domainTokens) {
-          if (q.includes(token)) score += 5;
-        }
-
-        if (score > highestScore) {
-          highestScore = score;
-          bestMatch = ch;
-        }
-      }
-
-      const isSpecificKaggleOrUsp = q.includes("swiggy") || q.includes("zomato") || q.includes("magicpin") || q.includes("foodpanda") || q.includes("kaggle") || q.includes("usp") || q.includes("no usp") || q.includes("good data") || q.includes("bad data");
-      const matchedChallenge = (!isSpecificKaggleOrUsp && highestScore >= 15) ? bestMatch : null;
-
-      if (matchedChallenge) {
-        topic = `Active Tender Advisory: ${matchedChallenge.title.slice(0, 45)}...`;
-        legalCitation = "GFR 2017 Rule 170 • Departmental Procurement Guidelines";
+      if (isUspCheck && !hasDetailedPitch) {
+        // CASE A: Interactive Shark Tank USP Probing Flow
+        topic = "🦈 Shark Tank Moat Audit: The 4-Pillar USP Diagnostic";
+        legalCitation = "DPIIT Innovation Benchmark • GFR 2017 Rule 170 Moat Verification";
+        answer = `Welcome to the Shark Tank & Venture Moat Tank. Let's be completely transparent: 90% of founders believe they have a USP, but when audited, they are just a generic reseller, an app wrapper, or buying orders with heavy discount burn. Incumbents like Zomato, Swiggy, Siemens, Tata, and Apollo have 100x your balance sheet and will crush your margins in any open market.\n\nTo diagnose whether your business has an authentic, defensible moat — or if YOU GOT NO USP — tell me about your company by answering these 4 blunt questions:\n\n1️⃣ BRAND & SECTOR: What is your company/brand name, and which sector are you in? (e.g., Quick Commerce/Food, MedTech, AgriTech, CleanTech/EV, FinTech, EdTech, Logistics/Drones, Defense, SaaS/AI, or D2C)\n\n2️⃣ THE BURNING PROBLEM: What specific, painful problem do you solve, and who actually pays for it?\n\n3️⃣ THE SECRET SAUCE / MOAT: What makes you impossible to clone in 14 days? (Do you own proprietary hardware/patents, a 50% cost advantage, captive supply network, or GFR 170 pilot eligibility?)\n\n4️⃣ THE RAW NUMBERS: What are your gross margin %, delivery/service SLA, repeat order rate %, and discount dependency?\n\nReply with your answers below (or describe your business in your own words), and I will run our multi-sector intelligence audit to reveal your true USP — or give you the brutal truth!`;
+        tacticalSteps = [
+          "Disclose your actual business model and industry sector.",
+          "State your net unit economic margins without promotional coupons or subsidies.",
+          "Highlight any proprietary hardware sensors, patents, or regulatory exemptions (e.g. GFR 170)."
+        ];
+        redFlagsToAvoid = [
+          "Do not say 'our app has a cleaner UI' or 'we have great customer service' — those are table stakes, not defensible USPs.",
+          "Avoid presenting Gross Merchandise Value (GMV) subsidized by 40%+ discount vouchers."
+        ];
+        suggestedFollowUps = [
+          "We do 10-minute medicine delivery with 20% discounts (MedTech)",
+          "We build solar-powered IoT soil sensors for farmers with 50% gross margin (AgriTech)",
+          "We do mid-day meal delivery with IoT temperature tracking (Food/GovTech)",
+          "We built a ChatGPT wrapper for customer support (SaaS/AI)"
+        ];
+      } else if (hasDetailedPitch || isUspCheck) {
+        // CASE B: User provided details or pitched their company across any of our 10 sectors
+        const sector = detectSectorFromText(q + " " + historyText);
         
-        let criteriaListText = "Innovation (30%), Technical Feasibility (30%), Cost (20%), DPIIT Readiness (20%)";
-        try {
-          if (matchedChallenge.evaluationCriteria && (matchedChallenge.evaluationCriteria.startsWith("[") || matchedChallenge.evaluationCriteria.startsWith("{"))) {
-            const parsed = JSON.parse(matchedChallenge.evaluationCriteria);
-            if (Array.isArray(parsed)) {
-              criteriaListText = parsed.map((c: any) => `${c.name}: ${c.target} (${c.weight}%)`).join(", ");
-            }
-          }
-        } catch (e) {}
+        // Moat detection criteria
+        const hasHardwareOrIp =
+          q.includes("hardware") ||
+          q.includes("sensor") ||
+          q.includes("probe") ||
+          q.includes("patent") ||
+          q.includes("iot") ||
+          q.includes("telemetry") ||
+          q.includes("bms") ||
+          q.includes("fpga") ||
+          q.includes("dgca") ||
+          q.includes("cdsco") ||
+          q.includes("ais") ||
+          q.includes("clinical") ||
+          q.includes("fpo") ||
+          q.includes("gfr 170") ||
+          q.includes("mid-day") ||
+          q.includes("poshan") ||
+          q.includes("temperature");
 
-        answer = `Regarding your doubt on "${matchedChallenge.title}": Published by ${matchedChallenge.department?.deptName || 'the department'}, this tender has an allocated budget bracket of ₹${(matchedChallenge.budgetMin / 100000).toFixed(1)}L – ₹${(matchedChallenge.budgetMax / 100000).toFixed(1)}L. The department specifies execution constraints: "${matchedChallenge.requirements || '60-day sandbox pilot'}". The evaluation criteria specifically weighs: ${criteriaListText}.`;
-        tacticalSteps = [
-          `Quote your commercial offer within the budget ceiling (₹${(matchedChallenge.budgetMin / 100000).toFixed(1)}L - ₹${(matchedChallenge.budgetMax / 100000).toFixed(1)}L) using our AI Tender Copilot to maximize technical-financial scoring.`,
-          `Address each custom criterion specifically in your proposal: ${criteriaListText}.`,
-          `Highlight your compliance with the execution delivery window: "${matchedChallenge.requirements || 'Strict SLA'}".`,
-          `Attach your active DPIIT Recognition Certificate to Technical Envelope A to claim mandatory statutory exemption from Earnest Money Deposit (EMD).`
-        ];
-        redFlagsToAvoid = [
-          "Do not submit non-compliant quotes above the maximum budget ceiling, as departmental finance software flags them for automatic rejection.",
-          "Ensure digital proof / telemetry telemetry is cited for each mandatory evaluation criterion."
-        ];
-        suggestedFollowUps = [
-          `How can our startup beat large incumbents on "${matchedChallenge.title}"?`,
-          `What exact milestone proofs does ${matchedChallenge.department?.deptName || 'the department'} require for payment signoff?`,
-          "How do we cite GFR 2017 Rule 170 to waive EMD for this tender?"
-        ];
-      } else if (q.includes("swiggy") || q.includes("zomato") || q.includes("magicpin") || q.includes("foodpanda") || q.includes("kaggle") || q.includes("food delivery")) {
-        topic = "Kaggle Dataset Intelligence: Swiggy, Zomato, Magicpin & Foodpanda Benchmarks";
-        legalCitation = "Empirical Food Logistics & Commerce Datasets 2023-2025 • Public Procurement Standards";
-        answer = "Empirical analysis across Swiggy, Zomato, Magicpin, and Foodpanda Kaggle order datasets reveals critical business model fault lines: Swiggy and Zomato operate with 18%–28% restaurant commission, ₹280–₹350 AOV, and 34-min delivery times, but 64% of their order volume is heavily subsidized by platform discounts with 18% monthly churn. Foodpanda data highlights that during peak windows, delivery SLA breach rates spike to 14.2%, causing heavy customer attrition. In contrast, Magicpin's hyperlocal discovery model charges only 4%–8% take-rate, achieving 78% local merchant retention without burning capital on private delivery fleets. For startups, copying Zomato's high-discount burn is suicide; your path to profitability is the Magicpin low-take-rate model combined with high-margin B2G institutional contracts (e.g. PM-POSHAN mid-day meal tracking at 35%+ gross margin).";
-        tacticalSteps = [
-          "Do not replicate Zomato's 25% take-rate or 60%+ discount burns; merchants and institutions abandon high-fee platforms over time.",
-          "Adopt Magicpin's asset-light discovery and voucher model (4%-8% take-rate) to scale hyperlocally without fleet capex.",
-          "Target B2G institutional meal tenders (e.g. Pune ZP Mid-Day Meals) where gross margins are 35%+ and payment is guaranteed by government treasuries.",
-          "Implement Foodpanda-proof SLA controls: maintain sub-35 min delivery windows with IoT hardware temperature telemetry to avoid penalty deductions."
-        ];
-        redFlagsToAvoid = [
-          "Never subsidize order delivery with VC money without a path to positive contribution margin.",
-          "Avoid 25%+ restaurant commissions which trigger high restaurant churn (Zomato data shows 42% delisting within 18 months)."
-        ];
-        suggestedFollowUps = [
-          "Do I have a defensible USP or am I just copying Zomato and Swiggy?",
-          "How do I audit Good Data vs Bad Data in my startup's unit economics?",
-          "Which registered startups in our dataset are my direct competitors?"
-        ];
-      } else if (q.includes("mid day") || q.includes("mid-day") || q.includes("meal") || q.includes("poshan") || q.includes("temperature probe") || q.includes("thermal retention")) {
-        topic = "PM-POSHAN Mid-Day Meal Quality & Telemetry Compliance";
-        legalCitation = "FSSAI Food Safety Act 2006 • PM-POSHAN Operational Guidelines Sec 4.2 • GFR Rule 170(i)";
-        answer = "For the PM-POSHAN Mid-Day Meal tender, Pune ZP prioritizes food safety, thermal retention (≥65°C upon delivery), and nutritional standards (min 450 kcal / 12g protein). Because you are competing against large catering monopolies like Sodexo or Compass Group, your competitive moat is real-time IoT digital probe telemetry and localized taluka-level cloud kitchens.";
-        tacticalSteps = [
-          "Equip your insulated food distribution canisters with Bluetooth/cellular digital temperature probes logging data every 10 minutes directly to the GovProcure portal.",
-          "Strictly comply with the 10:30 AM – 11:45 AM delivery window. The portal provides a 10-minute automated grace window; any delay beyond 11:55 AM triggers a 0.5% milestone deduction.",
-          "Partner with NABL-accredited labs for weekly calorie and protein random sampling certificates to guarantee compliance with the 450 kcal / 12g protein requirement.",
-          "Submit your GFR 2017 Rule 170 EMD exemption certificate with your DPIIT certificate number to save ₹1.8L in upfront bank deposits."
-        ];
-        redFlagsToAvoid = [
-          "Never submit manual paper temperature logs; Pune Zilla Parishad will reject unverified manual logs in favor of digital tamper-proof telemetry.",
-          "Do not promise delivery windows you cannot meet during peak school hours (10:30–11:45 AM)."
-        ];
-        suggestedFollowUps = [
-          "What is the penalty structure if thermal retention drops below 65°C?",
-          "How can a 20-person food startup finance raw materials before the first milestone payout?",
-          "Can we use local self-help groups (Bachat Gats) for food preparation under DPIIT guidelines?"
-        ];
-      } else if (q.includes("beat") || q.includes("big") || q.includes("brand") || q.includes("siemens") || q.includes("sodexo") || q.includes("veolia") || q.includes("giant") || q.includes("monopoly") || q.includes("enterprise")) {
-        topic = "Competing & Winning Against Multinational Incumbents";
-        legalCitation = "DoE Procurement Policy Division Order No. F.20/2/2014-PPD • GFR Rule 170 Exemption";
-        answer = "Large incumbents (Siemens, L&T, Veolia, Sodexo) rely on massive balance sheets and multi-year vendor lock-in. However, they carry 4x higher pricing overhead, 300+ day implementation cycles, and rigid monolithic software. Small startups beat them in government procurement by leveraging GFR Rule 170 exemptions, extreme agility, modular pricing, and founder-level SLA commitments.";
-        tacticalSteps = [
-          "Price your proposal at 50% to 65% below legacy multinational quotes. Departmental finance committees operate under strict budget ceilings and will award high technical-economic scores to cost-efficient bids.",
-          "Emphasize Speed-to-Execution: Offer a 28-day pilot go-live vs. the 180–310 days typically demanded by enterprise consortiums.",
-          "Offer a Founder-Level 24/7 SLA with sub-48-hour issue resolution. Legacy vendors route public complaints through Tier-3 offshore support tickets.",
-          "Protect your Core IP: Explicitly state that the government receives a perpetual license to use the solution while your startup retains all underlying source code, ML models, and patents."
-        ];
-        redFlagsToAvoid = [
-          "Never try to compete on balance sheet size or past 3-year turnover; invoke your statutory GFR 170 exemption instead.",
-          "Avoid promising custom features outside the 60-day sandbox pilot scope without an agreed milestone addendum."
-        ];
-        suggestedFollowUps = [
-          "How do we respond if an officer asks for 3 years of audited turnover?",
-          "What pricing strategy yields the highest score in Maharashtra smart city tenders?",
-          "How do we legally protect our AI models from government open-source mandates?"
-        ];
-      } else if (q.includes("swiggy") || q.includes("zomato") || q.includes("magicpin") || q.includes("foodpanda") || q.includes("kaggle") || q.includes("food delivery")) {
-        topic = "Kaggle Dataset Intelligence: Swiggy, Zomato, Magicpin & Foodpanda Benchmarks";
-        legalCitation = "Empirical Food Logistics & Commerce Datasets 2023-2025 • Public Procurement Standards";
-        answer = "Empirical analysis across Swiggy, Zomato, Magicpin, and Foodpanda Kaggle order datasets reveals critical business model fault lines: Swiggy and Zomato operate with 18%–28% restaurant commission, ₹280–₹350 AOV, and 34-min delivery times, but 64% of their order volume is heavily subsidized by platform discounts with 18% monthly churn. Foodpanda data highlights that during peak windows, delivery SLA breach rates spike to 14.2%, causing heavy customer attrition. In contrast, Magicpin's hyperlocal discovery model charges only 4%–8% take-rate, achieving 78% local merchant retention without burning capital on private delivery fleets. For startups, copying Zomato's high-discount burn is suicide; your path to profitability is the Magicpin low-take-rate model combined with high-margin B2G institutional contracts (e.g. PM-POSHAN mid-day meal tracking at 35%+ gross margin).";
-        tacticalSteps = [
-          "Do not replicate Zomato's 25% take-rate or 60%+ discount burns; merchants and institutions abandon high-fee platforms over time.",
-          "Adopt Magicpin's asset-light discovery and voucher model (4%-8% take-rate) to scale hyperlocally without fleet capex.",
-          "Target B2G institutional meal tenders (e.g. Pune ZP Mid-Day Meals) where gross margins are 35%+ and payment is guaranteed by government treasuries.",
-          "Implement Foodpanda-proof SLA controls: maintain sub-35 min delivery windows with IoT hardware temperature telemetry to avoid penalty deductions."
-        ];
-        redFlagsToAvoid = [
-          "Never subsidize order delivery with VC money without a path to positive contribution margin.",
-          "Avoid 25%+ restaurant commissions which trigger high restaurant churn (Zomato data shows 42% delisting within 18 months)."
-        ];
-        suggestedFollowUps = [
-          "Do I have a defensible USP or am I just copying Zomato and Swiggy?",
-          "How do I audit Good Data vs Bad Data in my startup's unit economics?",
-          "Which registered startups in our dataset are my direct competitors?"
-        ];
-      } else if (q.includes("usp") || q.includes("unique") || q.includes("moat") || q.includes("differentiator") || q.includes("no usp")) {
-        topic = "Brutal Diagnostic: USP Audit & Defensible Moat Verification";
-        legalCitation = "DPIIT Innovation Benchmark • GFR 2017 Rule 170 Qualification Criteria";
-        answer = "Here is the brutal truth: if your startup offers generic delivery, standard white-label software, or relies on 40%+ discount subsidies with thin gross margins (<25%), YOU GOT NO USP. Incumbents like Zomato, Swiggy, and Siemens have 100x your capital reserves, massive distribution networks, and will crush your margins in any open market or commercial tender. Having an app or website is not a USP. A real USP requires: (1) Proprietary IP/hardware sensors, (2) Sub-48h founder SLA response, (3) 50%+ cost advantage over legacy consortiums, and (4) Legal qualification under GFR 2017 Rule 170 to win reserved government sandboxes.";
-        tacticalSteps = [
-          "If the audit says 'You got no USP', immediately pivot from consumer delivery to institutional B2G compliance.",
-          "Bundle proprietary IoT sensors (temperature probes, GPS telemetry, or computer vision cameras) to create contractual vendor lock-in.",
-          "Lower merchant take-rates to 4%-6% (Magicpin model) while monetizing high-value compliance analytics.",
-          "Leverage your DPIIT recognition under GFR 170 to bid on reserved pilot contracts where MNC giants are disqualified or overcharge by 4x."
-        ];
-        redFlagsToAvoid = [
-          "Do not mistake 'good customer service' or 'our app is cleaner' for a defensible USP; software UI can be cloned in 48 hours.",
-          "Never bid on generic consumer market tenders where large aggregators operate with massive marketing budgets."
-        ];
-        suggestedFollowUps = [
-          "How do I turn my food delivery startup into a B2G thermal compliance leader?",
-          "What are the Good vs Bad Data indicators for public procurement bids?",
-          "Who are the top registered peer startups competing with me right now?"
-        ];
-      } else if (q.includes("good data") || q.includes("bad data") || q.includes("data quality") || q.includes("audit data")) {
-        topic = "Critical Good Data vs. Bad Data Diagnostic Scorecard";
-        legalCitation = "CAG Audit Standards for Public Procurement • Telemetry Verification Protocols";
-        answer = "Government procurement committees and institutional investors rigorously distinguish between Good Data and Bad Data: \n\n• GOOD DATA: Positive unit contribution margin (≥35%), verifiable cryptographic IoT hardware telemetry, on-time delivery SLA ≥96%, organic customer retention (≥60%), and sub-30% discount dependency.\n\n• BAD DATA: Vanity metrics disguised as growth (burning cash to buy orders with 50%+ discount subsidies), unmonitored delivery with >12% breach rates (Foodpanda peak vulnerability), manual self-reported Excel logs without GPS timestamps, and customer churn >20% the moment discounts stop. In public tenders, Bad Data leads to automatic disqualification and forfeiture of performance guarantees.";
-        tacticalSteps = [
-          "Audit your unit economics: verify net profit per delivery after deducting server, rider, and support costs.",
-          "Replace manual delivery signoff sheets with automated Bluetooth/IoT temperature probe logs.",
-          "Track and publish your organic repeat order rate to prove real product-market fit to nodal officers.",
-          "Attach certified GFR 170 compliance logs to Technical Envelope A to prove audit readiness."
-        ];
-        redFlagsToAvoid = [
-          "Never present gross revenue as evidence of health if your net contribution margin is negative.",
-          "Do not submit unverified manual logs to government verification portals; it triggers CAG audit red flags."
-        ];
-        suggestedFollowUps = [
-          "Run a full Good Data vs Bad Data diagnostic on my startup numbers",
-          "What are the 3 probing questions an auditor will ask about my data?",
-          "How do I prove my IoT probe data is tamper-evident?"
-        ];
-      } else if (q.includes("competitor") || q.includes("competition") || q.includes("rival") || q.includes("peers") || q.includes("dataset")) {
-        const dbStartups = await prisma.startup.findMany({ select: { companyName: true, domain: true, dpiitNumber: true, rating: true, city: true } });
-        topic = "Peer Startup Competition Scanner (Live Platform Dataset)";
-        legalCitation = "DPIIT Maharashtra Registered Innovation Database";
-        const peerList = dbStartups.map(s => `• ${s.companyName} (${s.domain} • ${s.city} • Rating: ${s.rating}/5.0 • ${s.dpiitNumber})`).join("\n");
-        answer = `Our live platform dataset currently tracks ${dbStartups.length} active DPIIT-recognized startups that are potential direct competitors or consortium collaborators for Maharashtra government pilots:\n\n${peerList}\n\nTo win against these registered peers, your bid must achieve a higher composite score on the AI Tender Copilot by offering superior cost efficiency (50%+ below enterprise ceiling), guaranteed IoT hardware telemetry logs, and faster pilot execution timelines.`;
-        tacticalSteps = [
-          "Benchmark your proposed bid rates against active peers in your sector.",
-          "Differentiate by offering verifiable IoT telemetry rather than purely software dashboards.",
-          "Consider forming joint consortium bids with complementary DPIIT startups (e.g. pairing sensor hardware with logistics delivery).",
-          "Claim statutory EMD exemption under GFR 170 to conserve working capital for field execution."
-        ];
-        redFlagsToAvoid = [
-          "Do not underquote below minimum operational cost; tenders with unviable quotes are flagged for technical non-compliance.",
-          "Avoid identical bid proposals; ensure your technical envelope highlights proprietary algorithms."
-        ];
-        suggestedFollowUps = [
-          "How do I beat NutriThermal IoT Labs on the Mid-Day Meal tender?",
-          "Can our startup form a consortium with NeuroTraffic AI Solutions?",
-          "What is the average win probability for DPIIT startups in Pune Smart City?"
-        ];
+        const hasHighMargin =
+          q.includes("40%") ||
+          q.includes("45%") ||
+          q.includes("50%") ||
+          q.includes("55%") ||
+          q.includes("60%") ||
+          q.includes("65%") ||
+          q.includes("70%");
+
+        const hasSevereRedFlags =
+          q.includes("10 min") ||
+          q.includes("15 min") ||
+          q.includes("reseller") ||
+          q.includes("wrapper") ||
+          q.includes("dropship") ||
+          q.includes("10%") ||
+          q.includes("12%") ||
+          q.includes("15%") ||
+          q.includes("18%") ||
+          q.includes("20% margin") ||
+          q.includes("discount dependency") ||
+          q.includes("promo");
+
+        const hasDefensibleMoat = (hasHardwareOrIp || hasHighMargin) && !hasSevereRedFlags;
+
+        // Peer startup matching from platform database
+        const matchingPeers = dbStartups.filter(s =>
+          s.domain.toLowerCase().includes(sector.id.split("_")[0]) ||
+          sector.keywords.some(kw => s.domain.toLowerCase().includes(kw))
+        );
+
+        const peerText = matchingPeers.length > 0
+          ? matchingPeers.map(p => `• ${p.companyName} (${p.domain} • ${p.city} • Rating: ${p.rating}/5.0 • ${p.dpiitNumber})`).join("\n")
+          : dbStartups.slice(0, 3).map(p => `• ${p.companyName} (${p.domain} • ${p.city} • Rating: ${p.rating}/5.0)`).join("\n");
+
+        if (!hasDefensibleMoat) {
+          // Brutal Shark Tank Reality Check: YOU GOT NO USP
+          topic = `🦈 Shark Tank Audit: ${sector.name} Reality Check`;
+          legalCitation = "GFR 2017 Rule 170 Statutory Procurement Standards • Empirical Kaggle Datasets";
+
+          const roast = sector.sharkTankRoasts.noUspRoast;
+          const goodDataSummary = sector.goodDataCriteria.map(g => `• ${g.metric} (${g.benchmark}): ${g.whyItWins}`).join("\n");
+          const badDataSummary = sector.badDataCriteria.map(b => `• ${b.metric} (${b.warning}): ${b.whyItFails}`).join("\n");
+          const pivotsSummary = sector.prescriptivePivots.map((p, idx) => `${idx + 1}. ${p}`).join("\n");
+
+          answer = `🚨 SHARK TANK REALITY CHECK: You got no USP.\n\n${roast}\n\n📊 SECTOR AUDIT & GOOD DATA VS. BAD DATA BENCHMARK (${sector.name}):\n\n✅ What Elite / Investable Startups Show (Good Data):\n${goodDataSummary}\n\n❌ Toxic Metrics & Red Flags in Your Model (Bad Data):\n${badDataSummary}\n\n🏢 INCUMBENT RECKONING (${sector.incumbents.names.join(", ")}):\nThey operate with ${sector.incumbents.marketCapOrFunding}. ${sector.incumbents.playbook}\nSystemic vulnerabilities you can exploit: ${sector.incumbents.vulnerabilities.join(" ")}\n\n🚀 4-STEP STRATEGIC PIVOT BLUEPRINT TO CREATE AN UNASSAILABLE MOAT:\n${pivotsSummary}\n\n🔍 LIVE PEER STARTUP COMPETITION SCANNER:\nOur platform tracks active registered DPIIT startups in your vertical:\n${peerText}`;
+
+          tacticalSteps = sector.prescriptivePivots;
+          redFlagsToAvoid = sector.badDataCriteria.map(b => `${b.metric}: ${b.warning}`);
+          suggestedFollowUps = sector.probingQuestions;
+        } else {
+          // Verified Defensible USP
+          topic = `🦈 Shark Tank Audit: Verified Defensible Moat in ${sector.name}`;
+          legalCitation = "DPIIT Innovation Recognition • GFR 2017 Rule 170(i) Fast-Track Sandbox";
+
+          answer = `✅ SHARK TANK AUDIT: VERIFIED DEFENSIBLE MOAT!\n\nYour model demonstrates structural differentiation in ${sector.name}. By controlling proprietary hardware, patents, or high-margin compliance workflows, you possess a defensible barrier to entry that legacy aggregators (${sector.incumbents.names.join(", ")}) cannot easily clone in 14 days.\n\n🎯 YOUR CORE COMPETITIVE MOAT:\n• Defensible Asset: Proprietary telemetry/hardware or high contribution margin insulating you from price wars.\n• Institutional B2G Advantage: Under GFR 2017 Rule 170, your DPIIT registration allows you to bypass prior turnover requirements and enter 60-day sandbox pilots directly with state departments.\n• Pricing Power: Unlike generic resellers, you can quote 40% below enterprise consortiums while retaining healthy 35%+ gross margins.\n\n🔍 ACTIVE PEER COMPETITORS IN OUR DATASET:\n${peerText}`;
+
+          tacticalSteps = [
+            `Submit your Technical Envelope citing your proprietary hardware/IP under GFR 2017 Rule 170.`,
+            `Structure your bid around a 60-day sandbox pilot with automated IoT telemetry verification.`,
+            `Quote within the optimal budget ceiling to maximize your composite technical-financial score.`,
+            `File provisional patent documentation or NABL/CDSCO lab certifications as Envelope A annexures.`
+          ];
+          redFlagsToAvoid = [
+            `Do not dilute your core IP by agreeing to grant exclusive source-code or hardware ownership to the client.`,
+            `Avoid taking on unviable custom feature requests outside the agreed sandbox pilot scope.`
+          ];
+          suggestedFollowUps = sector.probingQuestions;
+        }
       } else {
-        topic = "Omniscient Startup Advisory & Public Sector Scaling";
-        legalCitation = "DPIIT Startup India Procurement Framework • GFR 2017 Rule 170";
-        answer = `Regarding your query: "${question}" — as an innovative startup in Maharashtra's public procurement ecosystem, your strategic key to growth is leveraging rapid sandbox pilots to validate your product directly with municipal nodal officers. Currently, there are ${liveChallenges.length} active government challenges in the network ready for DPIIT bids.`;
-        tacticalSteps = [
-          "Explore active challenges across Smart Cities, CleanTech, Health, and Education on the GovProcure portal.",
-          "Quote within the defined departmental budget brackets using our AI Tender Copilot to maximize technical score.",
-          "Utilize GFR 2017 Rule 170 to legally waive upfront EMD deposits and turnover restrictions.",
-          "Structure every government deployment with digital IoT/edge telemetry to automate milestone approval and payment disbursement within 15 days."
-        ];
-        redFlagsToAvoid = [
-          "Do not enter commercial negotiations without a locked technical scope and written milestone delivery timeline.",
-          "Avoid committing to legacy multi-year vendor lock-in; keep your technology stack modular and API-driven."
-        ];
-        suggestedFollowUps = [
-          "Show me all active government tenders in Pune and Maharashtra.",
-          "How do I cite GFR 2017 Rule 170 to waive EMD for tenders?",
-          "How can our small startup compete with Siemens or L&T?"
-        ];
+        // Scored match against live challenges
+        let bestMatch: any = null;
+        let highestScore = 0;
+
+        for (const ch of liveChallenges) {
+          let score = 0;
+          const titleLower = ch.title.toLowerCase();
+          const domainLower = ch.domain.toLowerCase();
+
+          if (q.includes(titleLower) || titleLower.includes(q)) score += 50;
+          const titleTokens = titleLower.split(/\s+/).filter((t: string) => t.length > 3);
+          for (const token of titleTokens) {
+            if (q.includes(token)) score += 10;
+          }
+          const domainTokens = domainLower.split(/\s+/).filter((t: string) => t.length > 3);
+          for (const token of domainTokens) {
+            if (q.includes(token)) score += 5;
+          }
+
+          if (score > highestScore) {
+            highestScore = score;
+            bestMatch = ch;
+          }
+        }
+
+        if (highestScore >= 15 && bestMatch) {
+          topic = `Active Tender Advisory: ${bestMatch.title.slice(0, 45)}...`;
+          legalCitation = "GFR 2017 Rule 170 • Departmental Procurement Guidelines";
+          
+          let criteriaListText = "Innovation (30%), Technical Feasibility (30%), Cost (20%), DPIIT Readiness (20%)";
+          try {
+            if (bestMatch.evaluationCriteria && (bestMatch.evaluationCriteria.startsWith("[") || bestMatch.evaluationCriteria.startsWith("{"))) {
+              const parsed = JSON.parse(bestMatch.evaluationCriteria);
+              if (Array.isArray(parsed)) {
+                criteriaListText = parsed.map((c: any) => `${c.name}: ${c.target} (${c.weight}%)`).join(", ");
+              }
+            }
+          } catch (e) {}
+
+          answer = `Regarding your inquiry on "${bestMatch.title}": Published by ${bestMatch.department?.deptName || 'the department'}, this tender has an allocated budget bracket of ₹${(bestMatch.budgetMin / 100000).toFixed(1)}L – ₹${(bestMatch.budgetMax / 100000).toFixed(1)}L. The department specifies execution constraints: "${bestMatch.requirements || '60-day sandbox pilot'}". The evaluation criteria specifically weighs: ${criteriaListText}.`;
+          tacticalSteps = [
+            `Quote your commercial offer within the budget ceiling (₹${(bestMatch.budgetMin / 100000).toFixed(1)}L - ₹${(bestMatch.budgetMax / 100000).toFixed(1)}L) using our AI Tender Copilot.`,
+            `Address each custom criterion specifically in your proposal: ${criteriaListText}.`,
+            `Attach your active DPIIT Recognition Certificate to claim mandatory statutory exemption from Earnest Money Deposit (EMD).`
+          ];
+          redFlagsToAvoid = [
+            "Do not submit non-compliant quotes above the maximum budget ceiling.",
+            "Ensure digital proof / telemetry is cited for each mandatory evaluation criterion."
+          ];
+          suggestedFollowUps = [
+            `How can our startup beat large incumbents on "${bestMatch.title}"?`,
+            `What exact milestone proofs are required for payment signoff?`,
+            "Do I have a defensible USP or am I just copying existing vendors?"
+          ];
+        } else if (q.includes("swiggy") || q.includes("zomato") || q.includes("magicpin") || q.includes("foodpanda") || q.includes("kaggle")) {
+          topic = "Kaggle Dataset Intelligence: Swiggy, Zomato, Magicpin & Foodpanda Benchmarks";
+          legalCitation = "Empirical Food Logistics & Commerce Datasets 2023-2025 • Public Procurement Standards";
+          answer = "Empirical analysis across Swiggy, Zomato, Magicpin, and Foodpanda Kaggle order datasets reveals critical business model fault lines: Swiggy and Zomato operate with 18%–28% restaurant commission, ₹280–₹350 AOV, and 34-min delivery times, but 64% of their order volume is heavily subsidized by platform discounts with 18% monthly churn. Foodpanda data highlights that during peak windows, delivery SLA breach rates spike to 14.2%, causing heavy customer attrition. In contrast, Magicpin's hyperlocal discovery model charges only 4%–8% take-rate, achieving 78% local merchant retention without burning capital on private delivery fleets. For startups, copying Zomato's high-discount burn is suicide; your path to profitability is the Magicpin low-take-rate model combined with high-margin B2G institutional contracts (e.g. PM-POSHAN mid-day meal tracking at 35%+ gross margin).";
+          tacticalSteps = [
+            "Do not replicate Zomato's 25% take-rate or 60%+ discount burns; merchants and institutions abandon high-fee platforms over time.",
+            "Adopt Magicpin's asset-light discovery and voucher model (4%-8% take-rate) to scale hyperlocally without fleet capex.",
+            "Target B2G institutional meal tenders where gross margins are 35%+ and payment is guaranteed by government treasuries.",
+            "Implement Foodpanda-proof SLA controls: maintain sub-35 min delivery windows with IoT hardware temperature telemetry."
+          ];
+          redFlagsToAvoid = [
+            "Never subsidize order delivery with VC money without a path to positive contribution margin.",
+            "Avoid 25%+ restaurant commissions which trigger high restaurant churn (Zomato data shows 42% delisting within 18 months)."
+          ];
+          suggestedFollowUps = [
+            "Critique my startup data: do I have a real defensible USP or am I just copying Zomato?",
+            "What are the Good Data vs Bad Data indicators for my business?",
+            "Which registered startups in our dataset are my direct competitors?"
+          ];
+        } else if (q.includes("beat") || q.includes("big") || q.includes("brand") || q.includes("siemens") || q.includes("enterprise")) {
+          topic = "Competing & Winning Against Multinational Incumbents";
+          legalCitation = "DoE Procurement Policy Division Order No. F.20/2/2014-PPD • GFR Rule 170 Exemption";
+          answer = "Large incumbents (Siemens, L&T, Veolia, Sodexo) rely on massive balance sheets and multi-year vendor lock-in. However, they carry 4x higher pricing overhead, 300+ day implementation cycles, and rigid monolithic software. Small startups beat them in government procurement by leveraging GFR Rule 170 exemptions, extreme agility, modular pricing, and founder-level SLA commitments.";
+          tacticalSteps = [
+            "Price your proposal at 50% to 65% below legacy multinational quotes. Departmental finance committees award high scores to cost-efficient bids.",
+            "Emphasize Speed-to-Execution: Offer a 28-day pilot go-live vs. the 180–310 days typically demanded by enterprise consortiums.",
+            "Offer a Founder-Level 24/7 SLA with sub-48-hour issue resolution.",
+            "Protect your Core IP: Explicitly state that the government receives a perpetual license while your startup retains all underlying source code, ML models, and patents."
+          ];
+          redFlagsToAvoid = [
+            "Never try to compete on balance sheet size or past 3-year turnover; invoke your statutory GFR 170 exemption instead.",
+            "Avoid promising custom features outside the 60-day sandbox pilot scope without an agreed milestone addendum."
+          ];
+          suggestedFollowUps = [
+            "What pricing strategy yields the highest score in Maharashtra smart city tenders?",
+            "What is my USP against large corporate incumbents?",
+            "How do we legally protect our AI models from government open-source mandates?"
+          ];
+        } else {
+          topic = "Universal Startup Advisory & Public Sector Scaling";
+          legalCitation = "DPIIT Startup India Procurement Framework • GFR 2017 Rule 170";
+          answer = `Regarding your query: "${question}" — as an innovative startup in Maharashtra's public procurement ecosystem, your strategic key to growth is leveraging rapid sandbox pilots to validate your product directly with municipal nodal officers. Currently, there are ${liveChallenges.length} active government challenges in the network ready for DPIIT bids.`;
+          tacticalSteps = [
+            "Explore active challenges across Smart Cities, CleanTech, Health, and Education on the GovProcure portal.",
+            "Quote within the defined departmental budget brackets using our AI Tender Copilot to maximize technical score.",
+            "Utilize GFR 2017 Rule 170 to legally waive upfront EMD deposits and turnover restrictions.",
+            "Structure every government deployment with digital IoT/edge telemetry to automate milestone approval and payment disbursement within 15 days."
+          ];
+          redFlagsToAvoid = [
+            "Do not enter commercial negotiations without a locked technical scope and written milestone delivery timeline.",
+            "Avoid committing to legacy multi-year vendor lock-in; keep your technology stack modular and API-driven."
+          ];
+          suggestedFollowUps = [
+            "What is my USP? Put my company through the Shark Tank moat audit.",
+            "Show me all active government tenders in Pune and Maharashtra.",
+            "How do I cite GFR 2017 Rule 170 to waive EMD for tenders?"
+          ];
+        }
       }
 
       res.status(200).json({

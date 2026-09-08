@@ -32,24 +32,24 @@ interface AdvisorMessage {
 
 const promptStarters = [
   {
-    title: "Swiggy/Zomato vs Magicpin Moats",
-    desc: "Kaggle benchmarks: take-rates, burn & retention",
-    query: "How do Swiggy, Zomato, Magicpin and Foodpanda Kaggle benchmarks compare to our startup?"
+    title: "🦈 Shark Tank USP Moat Audit",
+    desc: "What is my USP? Put my company through the 4-pillar moat diagnostic",
+    query: "What is my USP? Put my company through the Shark Tank moat audit."
   },
   {
-    title: "Brutal USP Audit: Do I have a USP?",
-    desc: "Honest critique on whether you have a defensible moat",
-    query: "Critique my startup data: do I have a real defensible USP or am I just copying Zomato?"
+    title: "🏥 MedTech / Healthcare Moat",
+    desc: "Rapid diagnostics & ABDM hospital integration vs 1mg/Apollo",
+    query: "We do 10-minute rapid diagnostic tests with CDSCO lab validation (MedTech) — audit our USP and data."
   },
   {
-    title: "Mid-Day Meal Tender Rules",
-    desc: "Strict 10:30-11:45 AM window & ≥65°C thermal SLA",
-    query: "What are the strict delivery window & thermal retention rules for the Mid-Day Meal tender?"
+    title: "🌾 AgriTech / IoT Soil Sensors",
+    desc: "Solar IoT ground sensors with 50% gross margin vs generic apps",
+    query: "We build solar-powered IoT soil sensors for farmers with 50% gross margin (AgriTech) — what is our defensible moat?"
   },
   {
-    title: "Peer Competition Scanner",
-    desc: "Registered startups in our dataset competing with us",
-    query: "Which registered DPIIT startups in our platform dataset are my direct competitors?"
+    title: "🍔 Quick Commerce Reality Check",
+    desc: "15-min delivery with 20% discounts vs Zomato/Zepto burn",
+    query: "We do 15-minute grocery and medicine delivery with 20% discounts — do we have a defensible USP?"
   }
 ];
 
@@ -99,7 +99,11 @@ export default function StartupAiAdvisor() {
       const res = await fetch("/api/pilots/startup-advisor", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: q, geminiApiKey })
+        body: JSON.stringify({
+          question: q,
+          history: messages.map((m) => ({ sender: m.sender, text: m.text })),
+          geminiApiKey
+        })
       });
 
       const json = await res.json();
@@ -280,7 +284,13 @@ export default function StartupAiAdvisor() {
                 >
                   {msg.sender === "advisor" && msg.topic && (
                     <div className="flex flex-wrap items-center gap-2 pb-2 border-b border-slate-800">
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20">
+                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                        msg.text.includes("You got no USP")
+                          ? "bg-rose-500/10 text-rose-400 border-rose-500/30"
+                          : msg.text.includes("VERIFIED DEFENSIBLE MOAT")
+                          ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
+                          : "bg-blue-500/10 text-blue-400 border-blue-500/20"
+                      }`}>
                         {msg.topic}
                       </span>
                       {msg.legalCitation && (
@@ -289,6 +299,26 @@ export default function StartupAiAdvisor() {
                           <span>{msg.legalCitation}</span>
                         </span>
                       )}
+                    </div>
+                  )}
+
+                  {msg.sender === "advisor" && msg.text.includes("You got no USP") && (
+                    <div className="p-3 bg-rose-950/40 border border-rose-500/50 rounded-xl flex items-center gap-2.5 text-rose-200 shadow-sm">
+                      <AlertTriangle className="w-5 h-5 text-rose-400 shrink-0 animate-bounce" />
+                      <div>
+                        <div className="text-xs font-black tracking-wide text-rose-400">SHARK TANK REALITY CHECK</div>
+                        <div className="text-[11px] text-rose-300/90 font-medium">Critical Audit: Zero Defensible Moat Detected. Vulnerable to Incumbent Price Wars.</div>
+                      </div>
+                    </div>
+                  )}
+
+                  {msg.sender === "advisor" && msg.text.includes("VERIFIED DEFENSIBLE MOAT") && (
+                    <div className="p-3 bg-emerald-950/40 border border-emerald-500/50 rounded-xl flex items-center gap-2.5 text-emerald-200 shadow-sm">
+                      <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+                      <div>
+                        <div className="text-xs font-black tracking-wide text-emerald-400">SHARK TANK VERIFIED MOAT</div>
+                        <div className="text-[11px] text-emerald-300/90 font-medium">Structural Moat Confirmed: Proprietary Hardware / High Margin / GFR 170 Sandbox Advantage.</div>
+                      </div>
                     </div>
                   )}
 
