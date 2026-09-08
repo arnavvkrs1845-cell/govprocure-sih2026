@@ -15,6 +15,14 @@ export interface BigCompanyBenchmark {
   annualBurnOrRevenue: string;
   vulnerability: string;
   sourceKaggleDataset: string;
+  // Kaggle Empirical Deep-Dive Analytics
+  ltvCacRatio?: number;
+  paybackPeriodMonths?: number;
+  retention12MonthPercent?: number;
+  cogsPercent?: number;
+  salesMarketingPercent?: number;
+  rdComputePercent?: number;
+  gfrProcurementScore?: number;
 }
 
 export interface SectorProfile {
@@ -525,3 +533,231 @@ export function generateInlineChartData(
     ]
   };
 }
+
+// Check if user is asking for LTV / CAC / Cohort Retention analysis
+export function isLtvCacAnalysisQuery(text: string): boolean {
+  const q = text.toLowerCase();
+  return (
+    q.includes("ltv") ||
+    q.includes("cac") ||
+    q.includes("cohort") ||
+    q.includes("payback") ||
+    q.includes("retention cohort") ||
+    q.includes("customer acquisition") ||
+    q.includes("lifetime value") ||
+    q.includes("retention rate") ||
+    q.includes("churn analysis")
+  );
+}
+
+// Check if user is asking for Operating Cost Structure / Burn / Runway analysis
+export function isCostBurnAnalysisQuery(text: string): boolean {
+  const q = text.toLowerCase();
+  return (
+    q.includes("cost structure") ||
+    q.includes("operating cost") ||
+    q.includes("burn rate") ||
+    q.includes("runway") ||
+    q.includes("cogs") ||
+    q.includes("opex") ||
+    q.includes("cash burn") ||
+    q.includes("spending breakdown") ||
+    q.includes("operating margin")
+  );
+}
+
+// Check if user is asking for Procurement / Tender / GFR 170 Readiness analysis
+export function isProcurementAnalysisQuery(text: string): boolean {
+  const q = text.toLowerCase();
+  return (
+    q.includes("procurement audit") ||
+    q.includes("tender readiness") ||
+    q.includes("gfr 170 audit") ||
+    q.includes("tender score") ||
+    q.includes("procurement scoring") ||
+    q.includes("b2g readiness") ||
+    q.includes("government bid audit")
+  );
+}
+
+// Generate specialized LTV : CAC & 12-Month Cohort Retention Chart Data
+export function generateLtvCacChartData(
+  sector: SectorProfile,
+  founderMetrics?: { ltvCacRatio?: number; paybackMonths?: number; retention12Month?: number; organicInbound?: number }
+) {
+  const companies = sector.companies;
+  const bestCompany = companies.find(c => c.tier === "leader") || companies[0];
+  const incumbentCompany = companies.find(c => c.tier === "incumbent") || companies[1] || companies[0];
+  const mediocreCompany = companies.find(c => c.tier === "mediocre") || companies[companies.length - 1];
+
+  const leaderLtvCac = bestCompany.ltvCacRatio ?? 4.8;
+  const incumbentLtvCac = incumbentCompany.ltvCacRatio ?? 2.3;
+  const mediocreLtvCac = mediocreCompany.ltvCacRatio ?? 0.7;
+
+  const leaderPayback = bestCompany.paybackPeriodMonths ?? 5;
+  const incumbentPayback = incumbentCompany.paybackPeriodMonths ?? 15;
+  const mediocrePayback = mediocreCompany.paybackPeriodMonths ?? 34;
+
+  const leaderRetention = bestCompany.retention12MonthPercent ?? 74;
+  const incumbentRetention = incumbentCompany.retention12MonthPercent ?? 42;
+  const mediocreRetention = mediocreCompany.retention12MonthPercent ?? 11;
+
+  const startupLtvCac = founderMetrics?.ltvCacRatio ?? 1.8;
+  const startupPayback = founderMetrics?.paybackMonths ?? 18;
+  const startupRetention = founderMetrics?.retention12Month ?? 26;
+  const startupOrganic = founderMetrics?.organicInbound ?? 24;
+
+  return {
+    title: `${sector.name} — LTV:CAC Ratio & 12-Month Cohort Retention Benchmark`,
+    type: "bar",
+    leaderName: `${bestCompany.company} (Leader)`,
+    incumbentsName: `${incumbentCompany.company} (Incumbent)`,
+    mediocreName: `${mediocreCompany.company} (Cautionary)`,
+    metrics: [
+      {
+        metric: "LTV : CAC Ratio (x)",
+        yourStartup: startupLtvCac,
+        industryLeader: leaderLtvCac,
+        incumbentsAvg: incumbentLtvCac,
+        mediocreCo: mediocreLtvCac
+      },
+      {
+        metric: "12-Mo Retention %",
+        yourStartup: startupRetention,
+        industryLeader: leaderRetention,
+        incumbentsAvg: incumbentRetention,
+        mediocreCo: mediocreRetention
+      },
+      {
+        metric: "Payback Horizon (Mo)",
+        yourStartup: startupPayback,
+        industryLeader: leaderPayback,
+        incumbentsAvg: incumbentPayback,
+        mediocreCo: mediocrePayback
+      },
+      {
+        metric: "Organic Inbound %",
+        yourStartup: startupOrganic,
+        industryLeader: bestCompany.repeatRatePercent,
+        incumbentsAvg: incumbentCompany.repeatRatePercent,
+        mediocreCo: mediocreCompany.repeatRatePercent
+      }
+    ]
+  };
+}
+
+// Generate specialized Operating Cost Breakdown & Burn Sensitivity Chart Data
+export function generateCostStructureChartData(
+  sector: SectorProfile,
+  founderMetrics?: { cogsPercent?: number; salesMarketingPercent?: number; rdComputePercent?: number; netMarginPercent?: number }
+) {
+  const companies = sector.companies;
+  const bestCompany = companies.find(c => c.tier === "leader") || companies[0];
+  const incumbentCompany = companies.find(c => c.tier === "incumbent") || companies[1] || companies[0];
+  const mediocreCompany = companies.find(c => c.tier === "mediocre") || companies[companies.length - 1];
+
+  const leaderCogs = bestCompany.cogsPercent ?? Math.max(10, 100 - bestCompany.grossMarginPercent);
+  const incumbentCogs = incumbentCompany.cogsPercent ?? Math.max(20, 100 - incumbentCompany.grossMarginPercent);
+  const mediocreCogs = mediocreCompany.cogsPercent ?? Math.max(30, 100 - mediocreCompany.grossMarginPercent);
+
+  const leaderMarketing = bestCompany.salesMarketingPercent ?? 12;
+  const incumbentMarketing = incumbentCompany.salesMarketingPercent ?? 26;
+  const mediocreMarketing = mediocreCompany.salesMarketingPercent ?? 58;
+
+  const leaderRd = bestCompany.rdComputePercent ?? 28;
+  const incumbentRd = incumbentCompany.rdComputePercent ?? 12;
+  const mediocreRd = mediocreCompany.rdComputePercent ?? 4;
+
+  const startupCogs = founderMetrics?.cogsPercent ?? 64;
+  const startupMarketing = founderMetrics?.salesMarketingPercent ?? 34;
+  const startupRd = founderMetrics?.rdComputePercent ?? 10;
+  const startupMargin = founderMetrics?.netMarginPercent ?? -8;
+
+  return {
+    title: `${sector.name} — Operating Cost Breakdown & Cash Burn Sensitivity`,
+    type: "bar",
+    leaderName: `${bestCompany.company} (Leader)`,
+    incumbentsName: `${incumbentCompany.company} (Incumbent)`,
+    mediocreName: `${mediocreCompany.company} (Cautionary)`,
+    metrics: [
+      {
+        metric: "Direct COGS %",
+        yourStartup: startupCogs,
+        industryLeader: leaderCogs,
+        incumbentsAvg: incumbentCogs,
+        mediocreCo: mediocreCogs
+      },
+      {
+        metric: "Sales & Marketing %",
+        yourStartup: startupMarketing,
+        industryLeader: leaderMarketing,
+        incumbentsAvg: incumbentMarketing,
+        mediocreCo: mediocreMarketing
+      },
+      {
+        metric: "R&D / Cloud Tech %",
+        yourStartup: startupRd,
+        industryLeader: leaderRd,
+        incumbentsAvg: incumbentRd,
+        mediocreCo: mediocreRd
+      },
+      {
+        metric: "Operating Margin %",
+        yourStartup: startupMargin,
+        industryLeader: bestCompany.takeRateOrEbitdaPercent,
+        incumbentsAvg: incumbentCompany.takeRateOrEbitdaPercent,
+        mediocreCo: mediocreCompany.takeRateOrEbitdaPercent
+      }
+    ]
+  };
+}
+
+// Generate specialized Government Procurement & GFR 170 Readiness Chart Data
+export function generateProcurementReadinessChartData(
+  sector: SectorProfile,
+  founderMetrics?: { technicalIndex?: number; gfrCompliance?: number; telemetryDefensibility?: number; priceCompetitiveness?: number }
+) {
+  const companies = sector.companies;
+  const bestCompany = companies.find(c => c.tier === "leader") || companies[0];
+  const incumbentCompany = companies.find(c => c.tier === "incumbent") || companies[1] || companies[0];
+  const mediocreCompany = companies.find(c => c.tier === "mediocre") || companies[companies.length - 1];
+
+  return {
+    title: `${sector.name} — GFR 2017 Rule 170 Procurement Readiness Audit`,
+    type: "bar",
+    leaderName: `${bestCompany.company} (Gov Moat)`,
+    incumbentsName: `${incumbentCompany.company} (Incumbent)`,
+    mediocreName: `${mediocreCompany.company} (Disqualified)`,
+    metrics: [
+      {
+        metric: "GFR 170 Compliance %",
+        yourStartup: founderMetrics?.gfrCompliance ?? 88,
+        industryLeader: 98,
+        incumbentsAvg: 75,
+        mediocreCo: 18
+      },
+      {
+        metric: "Technical Scoring %",
+        yourStartup: founderMetrics?.technicalIndex ?? 82,
+        industryLeader: 96,
+        incumbentsAvg: 78,
+        mediocreCo: 36
+      },
+      {
+        metric: "IoT Telemetry Proof %",
+        yourStartup: founderMetrics?.telemetryDefensibility ?? 76,
+        industryLeader: 94,
+        incumbentsAvg: 66,
+        mediocreCo: 12
+      },
+      {
+        metric: "Price Efficiency %",
+        yourStartup: founderMetrics?.priceCompetitiveness ?? 90,
+        industryLeader: 84,
+        incumbentsAvg: 54,
+        mediocreCo: 32
+      }
+    ]
+  };
+}
+

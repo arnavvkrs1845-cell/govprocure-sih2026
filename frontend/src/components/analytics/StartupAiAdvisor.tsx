@@ -23,7 +23,12 @@ import {
   Flame,
   Trophy,
   X,
-  MessageSquareQuote
+  MessageSquareQuote,
+  ShoppingBag,
+  Sprout,
+  Activity,
+  Cpu,
+  AlertCircle
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -101,8 +106,8 @@ interface AdvisorMessage {
 
 const promptStarters = [
   {
-    title: "⭐ Customer Reviews & Moat Audit",
-    desc: "Audit customer feedback: uncover your #1 issue & superpower vs. industry leaders",
+    title: "Customer Voice & Moat Audit",
+    desc: "Audit customer feedback: uncover your primary operational vulnerability & superpower",
     query: "Audit our customer reviews to find our biggest issue and compare us with market leaders"
   },
   {
@@ -125,7 +130,7 @@ const promptStarters = [
 const sampleReviewPresets = [
   {
     name: "Quick Commerce / Food",
-    icon: "🍔",
+    iconType: "commerce",
     text: `1. The biryani taste and hot terracotta packaging is amazing! Best in town.
 2. Delivery took 48 minutes instead of 20 mins promised, driver was lost.
 3. Delicious food but app showed wrong live delivery tracking status.
@@ -134,7 +139,7 @@ const sampleReviewPresets = [
   },
   {
     name: "AgriTech Farm IoT",
-    icon: "🌾",
+    iconType: "agri",
     text: `1. The NPK sensor accuracy saved us 30% on urea fertilizer this crop cycle.
 2. In heavy monsoon rains, Bluetooth sync failed and lost 4 days of telemetry.
 3. The solar panel battery life is fantastic, hasn't died in 8 months.
@@ -143,7 +148,7 @@ const sampleReviewPresets = [
   },
   {
     name: "HealthTech Diagnostics",
-    icon: "🩺",
+    iconType: "health",
     text: `1. Blood sample collection was completely painless and phlebotomist was on time.
 2. Took 6 hours to get our PDF test report when 2 hours was promised.
 3. Accurate lab readings matching Apollo hospital pathology.
@@ -152,7 +157,7 @@ const sampleReviewPresets = [
   },
   {
     name: "B2B SaaS / Enterprise AI",
-    icon: "💻",
+    iconType: "saas",
     text: `1. The automated procurement compliance generator saved us 15 hours a week.
 2. Onboarding team took 4 days to configure our custom roles and permissions.
 3. Feature set is 10x better than generic ERPs, team loves the UI.
@@ -198,7 +203,7 @@ export default function StartupAiAdvisor() {
       id: `user-${Date.now()}`,
       sender: "user",
       text: reviewsPayload
-        ? `⭐ Customer Reviews Audit (${reviewsPayload.split('\n').filter(s => s.trim()).length} reviews entered):\n"${reviewsPayload.slice(0, 160)}${reviewsPayload.length > 160 ? '...' : ''}"`
+        ? `[Customer Reviews Audit — ${reviewsPayload.split('\n').filter(s => s.trim()).length} entries]:\n"${reviewsPayload.slice(0, 160)}${reviewsPayload.length > 160 ? '...' : ''}"`
         : q,
       timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
     };
@@ -365,10 +370,15 @@ export default function StartupAiAdvisor() {
                     key={idx}
                     type="button"
                     onClick={() => setReviewsInputText(preset.text)}
-                    className="p-2 rounded-xl bg-slate-950/60 hover:bg-slate-800/70 border border-slate-800 hover:border-slate-700 text-left transition space-y-0.5"
+                    className="p-2.5 rounded-xl bg-slate-950/60 hover:bg-slate-800/70 border border-slate-800 hover:border-slate-700 text-left transition space-y-1 group"
                   >
-                    <div className="text-xs">{preset.icon}</div>
-                    <div className="text-[10px] font-bold text-slate-200 line-clamp-1">{preset.name}</div>
+                    <div className="flex items-center gap-1.5">
+                      {preset.iconType === "commerce" && <ShoppingBag className="w-3.5 h-3.5 text-blue-400" />}
+                      {preset.iconType === "agri" && <Sprout className="w-3.5 h-3.5 text-emerald-400" />}
+                      {preset.iconType === "health" && <Activity className="w-3.5 h-3.5 text-rose-400" />}
+                      {preset.iconType === "saas" && <Cpu className="w-3.5 h-3.5 text-violet-400" />}
+                      <span className="text-[10px] font-bold text-slate-200 line-clamp-1 group-hover:text-white transition">{preset.name}</span>
+                    </div>
                   </button>
                 ))}
               </div>
@@ -592,12 +602,12 @@ export default function StartupAiAdvisor() {
 
                       {/* Side-by-Side Highlight Cards: Superpower vs. #1 Issue */}
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                        {/* 🟢 Top Customer Love */}
+                        {/* Core Competitive Moat */}
                         <div className="p-4 rounded-2xl bg-emerald-950/20 border border-emerald-500/30 space-y-2.5">
                           <div className="flex items-center justify-between">
                             <span className="text-xs font-bold text-emerald-400 flex items-center gap-1.5">
-                              <Star className="w-3.5 h-3.5 fill-emerald-400 text-emerald-400" />
-                              Top Customer Love (Moat Superpower)
+                              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                              CORE COMPETITIVE MOAT (SUPERPOWER)
                             </span>
                             <span className="text-[10px] bg-emerald-500/20 text-emerald-300 font-bold px-2 py-0.5 rounded-full">
                               {msg.reviewAnalysis.bestFeature.percentagePraising}% praise
@@ -614,12 +624,12 @@ export default function StartupAiAdvisor() {
                           </p>
                         </div>
 
-                        {/* 🔴 #1 Biggest Customer Issue */}
+                        {/* Primary Operational Churn Risk */}
                         <div className="p-4 rounded-2xl bg-rose-950/20 border border-rose-500/30 space-y-2.5">
                           <div className="flex items-center justify-between">
                             <span className="text-xs font-bold text-rose-400 flex items-center gap-1.5">
-                              <AlertTriangle className="w-3.5 h-3.5 text-rose-400" />
-                              #1 Customer Bleed & Churn Risk
+                              <AlertCircle className="w-3.5 h-3.5 text-rose-400" />
+                              CRITICAL OPERATIONAL CHURN RISK
                             </span>
                             <span className="text-[10px] bg-rose-500/20 text-rose-300 font-bold px-2 py-0.5 rounded-full uppercase">
                               {msg.reviewAnalysis.biggestCustomerIssue.impact} Impact
@@ -632,15 +642,15 @@ export default function StartupAiAdvisor() {
                             "{msg.reviewAnalysis.biggestCustomerIssue.customerQuote}"
                           </div>
                           <div className="space-y-1 text-[11px] text-slate-300">
-                            <div className="font-semibold text-rose-300 flex items-start gap-1">
-                              <Trophy className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
-                              <span>How {msg.reviewAnalysis.biggestCustomerIssue.benchmarkCompetitor} Solved This:</span>
+                            <div className="font-semibold text-blue-300 flex items-start gap-1">
+                              <TrendingUp className="w-3.5 h-3.5 text-blue-400 shrink-0 mt-0.5" />
+                              <span>Sector Leader Resolution ({msg.reviewAnalysis.biggestCustomerIssue.benchmarkCompetitor}):</span>
                             </div>
                             <p className="pl-4 text-slate-300 leading-relaxed">
                               {msg.reviewAnalysis.biggestCustomerIssue.howLeaderSolvedIt}
                             </p>
                             <div className="font-semibold text-rose-400 pt-1 flex items-start gap-1">
-                              <Flame className="w-3.5 h-3.5 text-rose-400 shrink-0 mt-0.5" />
+                              <AlertTriangle className="w-3.5 h-3.5 text-rose-400 shrink-0 mt-0.5" />
                               <span>Kaggle Cautionary Lesson:</span>
                             </div>
                             <p className="pl-4 text-rose-200/80 leading-relaxed">
@@ -722,16 +732,23 @@ export default function StartupAiAdvisor() {
                   )}
 
                   {msg.suggestedFollowUps && msg.suggestedFollowUps.length > 0 && (
-                    <div className="pt-2 flex flex-wrap gap-1.5 border-t border-slate-800/80">
-                      {msg.suggestedFollowUps.map((fu, idx) => (
-                        <button
-                          key={idx}
-                          onClick={() => handleAsk(fu)}
-                          className="text-[10px] text-slate-300 hover:text-white bg-slate-950 hover:bg-slate-800 border border-slate-800 px-2.5 py-1 rounded-lg transition"
-                        >
-                          {fu} →
-                        </button>
-                      ))}
+                    <div className="pt-2.5 space-y-2 border-t border-slate-800/80">
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                        <TrendingUp className="w-3 h-3 text-blue-400" />
+                        <span>Recommended Next-Level Analysis:</span>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {msg.suggestedFollowUps.map((fu, idx) => (
+                          <button
+                            key={idx}
+                            onClick={() => handleAsk(fu)}
+                            className="text-[11px] font-medium text-slate-200 hover:text-white bg-slate-950/80 hover:bg-blue-950/40 border border-slate-800 hover:border-blue-500/40 px-3 py-1.5 rounded-xl transition flex items-center gap-1.5 shadow-sm group"
+                          >
+                            <span>{fu}</span>
+                            <ChevronRight className="w-3 h-3 text-slate-400 group-hover:text-blue-400 group-hover:translate-x-0.5 transition-transform" />
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   )}
 
