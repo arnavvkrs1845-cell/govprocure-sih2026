@@ -7,6 +7,11 @@ import {
   SECTOR_KNOWLEDGE_BASE,
   BIG_COMPANY_BENCHMARKS
 } from "../analytics/sectorKnowledge";
+import {
+  auditCustomerReviews,
+  isReviewAuditQuery,
+  CustomerReviewAudit
+} from "../analytics/reviewAuditor";
 
 const prisma = new PrismaClient();
 
@@ -440,7 +445,7 @@ export const pilotController = {
   // Omniscient Startup AI Advisor connected with live custom tenders, multi-sector knowledge & Gemini API
   async askStartupAdvisor(req: Request, res: Response) {
     try {
-      const { question, history = [], context, geminiApiKey } = req.body;
+      const { question, history = [], context, geminiApiKey, reviews } = req.body;
 
       if (!question || typeof question !== "string" || question.trim().length === 0) {
         return res.status(400).json({ success: false, message: "Question is required" });
@@ -448,6 +453,11 @@ export const pilotController = {
 
       const q = question.toLowerCase();
       const historyText = Array.isArray(history) ? history.map((h: any) => h.text || "").join(" ").toLowerCase() : "";
+
+      const reviewsInput = (typeof reviews === "string" && reviews.trim().length > 0)
+        ? reviews.trim()
+        : (isReviewAuditQuery(q) && (q.length > 40 || q.includes("\n") || q.includes(";")) ? question : "");
+      const isReviewAudit = Boolean(reviewsInput && reviewsInput.length > 0);
 
       // 1. Fetch live active tenders & registered peer startups from the database
       const [liveChallenges, dbStartups] = await Promise.all([
@@ -604,6 +614,7 @@ Respond strictly in valid JSON format with keys:
       let legalCitation = "General Financial Rules (GFR) 2017 Rule 170 • DPIIT Innovation Framework";
       let answer = "";
       let chart: any = null;
+      let reviewAnalysis: any = null;
       let tacticalSteps: string[] = [];
       let redFlagsToAvoid: string[] = [];
       let suggestedFollowUps: string[] = [];
@@ -671,7 +682,55 @@ Respond strictly in valid JSON format with keys:
         }
       }
 
-      if (isGreetingQuery) {
+      if (isReviewAudit) {
+        const reviewAudit = auditCustomerReviews(reviewsInput, sector);
+        topic = `Customer Voice & Moat Diagnostic: ${reviewAudit.biggestCustomerIssue.title}`;
+        legalCitation = "GFR 2017 Rule 170 • Customer SLA Compliance & Moat Validation";
+        answer = `Here is your deep-dive **Customer Voice & Competitive SLA Benchmark** based on your reviews:
+
+### 📊 Customer Voice & Sentiment Scorecard
+Based on the reviews analyzed, your startup holds an **estimated rating of ⭐ ${reviewAudit.averageRating} / 5.0** with a Net Promoter Score (NPS) of **${reviewAudit.npsEstimate > 0 ? '+' : ''}${reviewAudit.npsEstimate}**:
+• **Positive Sentiment:** ${reviewAudit.sentimentDistribution.positivePercent}%
+• **Neutral / Mixed:** ${reviewAudit.sentimentDistribution.neutralPercent}%
+• **Negative / Complaints:** ${reviewAudit.sentimentDistribution.negativePercent}%
+
+---
+
+### 🔴 #1 Biggest Customer Issue: ${reviewAudit.biggestCustomerIssue.title} (${reviewAudit.biggestCustomerIssue.impact} Churn Risk)
+• **The Critical Complaint:** Approximately **${reviewAudit.biggestCustomerIssue.percentageAffected}%** of dissatisfied customers pointed directly to this problem.
+• **Direct Customer Voice:** *"${reviewAudit.biggestCustomerIssue.customerQuote}"*
+• **What Sector Leader (${reviewAudit.biggestCustomerIssue.benchmarkCompetitor}) Does Better:**
+  ${reviewAudit.biggestCustomerIssue.howLeaderSolvedIt}
+• **The Kaggle Graveyard Lesson:**
+  ${reviewAudit.biggestCustomerIssue.cautionaryPeerLesson}
+
+---
+
+### 🟢 #1 Best Thing About You: ${reviewAudit.bestFeature.title} (Your Organic Moat)
+• **Customer Love:** **${reviewAudit.bestFeature.percentagePraising}%** of positive reviewers praised this aspect of your business.
+• **Direct Customer Voice:** *"${reviewAudit.bestFeature.customerQuote}"*
+• **Your Unfair Advantage:** ${reviewAudit.bestFeature.moatAdvantage}
+
+---
+
+### 🚀 Tactical Playbook: How to Bridge the Gap
+${reviewAudit.tacticalSolutions.map((s, idx) => `${idx + 1}. **${s.split(' ')[0]}**: ${s}`).join('\n')}
+
+**Review comparative SLA & fulfillment graph plotted below against ${reviewAudit.chart.leaderName} and ${reviewAudit.chart.incumbentsName}.**`;
+
+        chart = reviewAudit.chart;
+        reviewAnalysis = reviewAudit;
+        tacticalSteps = reviewAudit.tacticalSolutions;
+        redFlagsToAvoid = [
+          "Do not ignore recurring delivery/support complaints; in Kaggle data, unresolved SLA breaches caused 42% customer churn within 90 days.",
+          "Never use promotional discounts to mask underlying operational failure rates."
+        ];
+        suggestedFollowUps = [
+          "How can we automate instant refunds to reduce SLA churn?",
+          "How do we cite our high customer satisfaction in GFR 170 government bids?",
+          "Generate an SLA improvement SOP for our operational team"
+        ];
+      } else if (isGreetingQuery) {
         topic = "GovProcure AI — Interactive Startup Copilot";
         legalCitation = "GFR 2017 Rule 170 • DPIIT Innovation Ecosystem";
         answer = `Hello! I am **GovProcure AI** — your interactive startup co-founder and government procurement strategist.
@@ -908,6 +967,7 @@ ${peerText}
           legalCitation,
           answer,
           chart,
+          reviewAnalysis,
           tacticalSteps,
           redFlagsToAvoid,
           suggestedFollowUps,

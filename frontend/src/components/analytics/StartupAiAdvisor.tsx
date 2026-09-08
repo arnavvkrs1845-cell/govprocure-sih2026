@@ -16,7 +16,14 @@ import {
   User,
   Zap,
   Key,
-  BarChart3
+  BarChart3,
+  Star,
+  ThumbsUp,
+  ThumbsDown,
+  Flame,
+  Trophy,
+  X,
+  MessageSquareQuote
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -44,6 +51,40 @@ interface AdvisorChart {
   }[];
 }
 
+export interface ReviewAnalysis {
+  totalReviewsAnalyzed: number;
+  averageRating: number;
+  npsEstimate: number;
+  sentimentDistribution: {
+    positivePercent: number;
+    neutralPercent: number;
+    negativePercent: number;
+  };
+  biggestCustomerIssue: {
+    title: string;
+    impact: "Critical" | "High" | "Moderate";
+    percentageAffected: number;
+    customerQuote: string;
+    benchmarkCompetitor: string;
+    howLeaderSolvedIt: string;
+    cautionaryPeerLesson: string;
+  };
+  bestFeature: {
+    title: string;
+    percentagePraising: number;
+    customerQuote: string;
+    moatAdvantage: string;
+  };
+  issueBreakdown: {
+    category: string;
+    failureRatePercent: number;
+    industryLeaderBenchmark: number;
+    incumbentsAvgBenchmark: number;
+  }[];
+  chart: AdvisorChart;
+  tacticalSolutions: string[];
+}
+
 interface AdvisorMessage {
   id: string;
   sender: "user" | "advisor";
@@ -51,6 +92,7 @@ interface AdvisorMessage {
   topic?: string;
   legalCitation?: string;
   chart?: AdvisorChart;
+  reviewAnalysis?: ReviewAnalysis;
   tacticalSteps?: string[];
   redFlagsToAvoid?: string[];
   suggestedFollowUps?: string[];
@@ -58,6 +100,11 @@ interface AdvisorMessage {
 }
 
 const promptStarters = [
+  {
+    title: "⭐ Customer Reviews & Moat Audit",
+    desc: "Audit customer feedback: uncover your #1 issue & superpower vs. industry leaders",
+    query: "Audit our customer reviews to find our biggest issue and compare us with market leaders"
+  },
   {
     title: "Analyze My Startup's Moat",
     desc: "What is my true USP against Big Tech & incumbents?",
@@ -72,11 +119,45 @@ const promptStarters = [
     title: "AgriTech & Farm IoT Growth",
     desc: "Solar soil sensors with 50% gross margin vs DeHaat",
     query: "We build solar IoT soil probes for farmers with 50% margin — what is our procurement moat?"
+  }
+];
+
+const sampleReviewPresets = [
+  {
+    name: "Quick Commerce / Food",
+    icon: "🍔",
+    text: `1. The biryani taste and hot terracotta packaging is amazing! Best in town.
+2. Delivery took 48 minutes instead of 20 mins promised, driver was lost.
+3. Delicious food but app showed wrong live delivery tracking status.
+4. Customer support was very slow to respond to my late delivery query.
+5. Great portion size and fresh ingredients, but please fix delivery times!`
   },
   {
-    title: "Quick Commerce Unit Economics",
-    desc: "Sub-30 min delivery & discounts vs Swiggy/Zepto burn",
-    query: "We do 15-minute delivery with 20% discounts and 14% margin — how do we survive against Zepto and Blinkit?"
+    name: "AgriTech Farm IoT",
+    icon: "🌾",
+    text: `1. The NPK sensor accuracy saved us 30% on urea fertilizer this crop cycle.
+2. In heavy monsoon rains, Bluetooth sync failed and lost 4 days of telemetry.
+3. The solar panel battery life is fantastic, hasn't died in 8 months.
+4. App interface is difficult for older farmers to read in bright sunlight.
+5. Exceptional build quality, withstood dust and tractors in the field.`
+  },
+  {
+    name: "HealthTech Diagnostics",
+    icon: "🩺",
+    text: `1. Blood sample collection was completely painless and phlebotomist was on time.
+2. Took 6 hours to get our PDF test report when 2 hours was promised.
+3. Accurate lab readings matching Apollo hospital pathology.
+4. WhatsApp support bot kept looping and didn't connect to a doctor.
+5. Loved the preventive health dashboard and trend graphs.`
+  },
+  {
+    name: "B2B SaaS / Enterprise AI",
+    icon: "💻",
+    text: `1. The automated procurement compliance generator saved us 15 hours a week.
+2. Onboarding team took 4 days to configure our custom roles and permissions.
+3. Feature set is 10x better than generic ERPs, team loves the UI.
+4. Exporting big reports to CSV occasionally times out during month-end.
+5. Excellent security certifications and DPIIT compliance templates.`
   }
 ];
 
@@ -86,6 +167,8 @@ export default function StartupAiAdvisor() {
   const [isLoading, setIsLoading] = useState(false);
   const [geminiApiKey, setGeminiApiKey] = useState("");
   const [showKeyModal, setShowKeyModal] = useState(false);
+  const [showReviewModal, setShowReviewModal] = useState(false);
+  const [reviewsInputText, setReviewsInputText] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -107,14 +190,16 @@ export default function StartupAiAdvisor() {
     scrollToBottom();
   }, [messages, isLoading]);
 
-  const handleAsk = async (questionText: string) => {
+  const handleAsk = async (questionText: string, reviewsPayload?: string) => {
     const q = questionText.trim();
     if (!q || isLoading) return;
 
     const userMessage: AdvisorMessage = {
       id: `user-${Date.now()}`,
       sender: "user",
-      text: q,
+      text: reviewsPayload
+        ? `⭐ Customer Reviews Audit (${reviewsPayload.split('\n').filter(s => s.trim()).length} reviews entered):\n"${reviewsPayload.slice(0, 160)}${reviewsPayload.length > 160 ? '...' : ''}"`
+        : q,
       timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
     };
 
@@ -128,6 +213,7 @@ export default function StartupAiAdvisor() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           question: q,
+          reviews: reviewsPayload,
           history: messages.map((m) => ({ sender: m.sender, text: m.text })),
           geminiApiKey
         })
@@ -143,6 +229,7 @@ export default function StartupAiAdvisor() {
           topic: data.topic,
           legalCitation: data.legalCitation,
           chart: data.chart,
+          reviewAnalysis: data.reviewAnalysis,
           tacticalSteps: data.tacticalSteps,
           redFlagsToAvoid: data.redFlagsToAvoid,
           suggestedFollowUps: data.suggestedFollowUps,
@@ -180,6 +267,12 @@ export default function StartupAiAdvisor() {
     }
   };
 
+  const handleReviewSubmit = () => {
+    if (!reviewsInputText.trim()) return;
+    setShowReviewModal(false);
+    handleAsk("Audit our customer reviews to find our biggest issue and compare us with market leaders", reviewsInputText);
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
@@ -189,19 +282,32 @@ export default function StartupAiAdvisor() {
 
   return (
     <div className="flex flex-col h-[78vh] max-w-5xl mx-auto rounded-3xl bg-slate-950 border border-slate-800/80 shadow-2xl overflow-hidden relative">
-      {/* Sleek Top Navigation Bar (Gemini / Claude style) */}
+      {/* Sleek Top Navigation Bar */}
       <div className="h-14 px-6 border-b border-slate-800/80 flex items-center justify-between bg-slate-900/40 backdrop-blur-md">
         <div className="flex items-center gap-2.5">
           <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-blue-500 via-indigo-500 to-cyan-400 flex items-center justify-center text-white shadow-sm">
             <Sparkles className="w-4 h-4" />
           </div>
           <span className="font-semibold text-sm text-slate-100">GovProcure Gemini</span>
-          <span className="text-[10px] text-slate-400 bg-slate-800/80 px-2 py-0.5 rounded-full">
+          <span className="text-[10px] text-slate-400 bg-slate-800/80 px-2 py-0.5 rounded-full hidden sm:inline">
             Startup Intelligence
           </span>
         </div>
 
         <div className="flex items-center gap-2">
+          {/* Audit Customer Reviews Action Button */}
+          <button
+            onClick={() => setShowReviewModal(true)}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-amber-500/15 via-orange-500/15 to-amber-500/20 hover:from-amber-500/30 hover:to-orange-500/30 text-amber-300 border border-amber-500/30 transition shadow-sm"
+          >
+            <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
+            <span className="hidden sm:inline">Audit Customer Reviews</span>
+            <span className="sm:hidden">Reviews</span>
+            <span className="text-[9px] bg-amber-400 text-black px-1.5 py-0.2 rounded-full font-black">
+              NEW
+            </span>
+          </button>
+
           <button
             onClick={() => setShowKeyModal(!showKeyModal)}
             title="Configure Gemini API Key"
@@ -225,6 +331,84 @@ export default function StartupAiAdvisor() {
           )}
         </div>
       </div>
+
+      {/* Customer Reviews Input Modal / Dialog */}
+      {showReviewModal && (
+        <div className="absolute inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-xl w-full p-5 sm:p-6 space-y-4 shadow-2xl relative">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-xl bg-amber-500/20 flex items-center justify-center text-amber-400 border border-amber-500/30">
+                  <Star className="w-4 h-4 fill-amber-400" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-white">Customer Reviews & Moat Diagnostic</h3>
+                  <p className="text-[11px] text-slate-400">Discover your biggest customer issue & superpower vs. industry leaders</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setShowReviewModal(false)}
+                className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Quick Presets */}
+            <div className="space-y-1.5">
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+                Load Sample Customer Reviews:
+              </span>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                {sampleReviewPresets.map((preset, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => setReviewsInputText(preset.text)}
+                    className="p-2 rounded-xl bg-slate-950/60 hover:bg-slate-800/70 border border-slate-800 hover:border-slate-700 text-left transition space-y-0.5"
+                  >
+                    <div className="text-xs">{preset.icon}</div>
+                    <div className="text-[10px] font-bold text-slate-200 line-clamp-1">{preset.name}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Main Textarea */}
+            <div className="space-y-1">
+              <textarea
+                value={reviewsInputText}
+                onChange={(e) => setReviewsInputText(e.target.value)}
+                placeholder="Paste customer reviews, App Store feedback, Google ratings, or support transcripts here (1 per line or numbered)..."
+                rows={5}
+                className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500/60 rounded-2xl p-3 text-xs text-slate-100 placeholder-slate-500 focus:outline-none resize-none leading-relaxed"
+              />
+              <div className="flex justify-between text-[10px] text-slate-500">
+                <span>{reviewsInputText.split('\n').filter(s => s.trim()).length} reviews entered</span>
+                <span>Minimum 1 review required</span>
+              </div>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex items-center justify-end gap-2.5 pt-1">
+              <button
+                onClick={() => setShowReviewModal(false)}
+                className="px-4 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 transition"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleReviewSubmit}
+                disabled={!reviewsInputText.trim()}
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 disabled:opacity-40 text-black shadow-lg shadow-amber-500/20 transition flex items-center gap-1.5"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Audit Reviews & Benchmark Giants</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Key Configuration Drawer */}
       {showKeyModal && (
@@ -256,7 +440,7 @@ export default function StartupAiAdvisor() {
       {/* Main Conversational Area */}
       <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
         {messages.length === 0 ? (
-          /* Zero State: Pure Minimalist Gemini / Claude Welcome Screen */
+          /* Zero State: Pure Minimalist Welcome Screen */
           <div className="h-full flex flex-col justify-center items-center text-center px-4 max-w-2xl mx-auto space-y-8 my-auto py-12">
             <div className="space-y-3">
               <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-blue-600 via-indigo-600 to-cyan-400 flex items-center justify-center text-white mx-auto shadow-xl shadow-blue-500/20">
@@ -266,7 +450,7 @@ export default function StartupAiAdvisor() {
                 Where should we begin?
               </h1>
               <p className="text-xs sm:text-sm text-slate-400 max-w-md mx-auto leading-relaxed">
-                Ask any question about active government tenders, GFR 2017 legal defenses, pricing moats, or strategies to beat multinational incumbents.
+                Ask any question about active government tenders, GFR 2017 legal defenses, pricing moats, or audit your customer reviews against market leaders.
               </p>
             </div>
 
@@ -275,7 +459,13 @@ export default function StartupAiAdvisor() {
               {promptStarters.map((item, idx) => (
                 <button
                   key={idx}
-                  onClick={() => handleAsk(item.query)}
+                  onClick={() => {
+                    if (item.title.includes("Reviews")) {
+                      setShowReviewModal(true);
+                    } else {
+                      handleAsk(item.query);
+                    }
+                  }}
                   className="p-4 rounded-2xl bg-slate-900/50 hover:bg-slate-900 border border-slate-800/80 hover:border-slate-700 transition group space-y-1"
                 >
                   <div className="text-xs font-bold text-slate-200 group-hover:text-blue-400 transition flex items-center justify-between">
@@ -327,6 +517,140 @@ export default function StartupAiAdvisor() {
                   <p className="text-xs sm:text-sm leading-relaxed whitespace-pre-wrap">
                     {msg.text}
                   </p>
+
+                  {/* PICTORIAL REPRESENTATION: Customer Voice, Superpower Moat & #1 Bleed Cards */}
+                  {msg.sender === "advisor" && msg.reviewAnalysis && (
+                    <div className="my-4 space-y-4">
+                      {/* Scorecard Banner */}
+                      <div className="p-4 rounded-2xl bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 border border-slate-800 space-y-3 shadow-lg">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div className="flex items-center gap-2.5">
+                            <div className="flex items-center text-amber-400">
+                              {[...Array(5)].map((_, i) => (
+                                <Star
+                                  key={i}
+                                  className={`w-4 h-4 ${
+                                    i < Math.floor(msg.reviewAnalysis!.averageRating)
+                                      ? "fill-amber-400 text-amber-400"
+                                      : "text-slate-600"
+                                  }`}
+                                />
+                              ))}
+                            </div>
+                            <span className="text-lg font-black text-white">
+                              {msg.reviewAnalysis.averageRating}
+                            </span>
+                            <span className="text-xs text-slate-400">/ 5.0</span>
+                            <span className="text-[10px] text-slate-500 font-mono">
+                              ({msg.reviewAnalysis.totalReviewsAnalyzed} reviews audited)
+                            </span>
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs text-slate-400 font-medium">Estimated NPS:</span>
+                            <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full border ${
+                              msg.reviewAnalysis.npsEstimate >= 20
+                                ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
+                                : msg.reviewAnalysis.npsEstimate >= 0
+                                ? "bg-amber-500/10 text-amber-400 border-amber-500/20"
+                                : "bg-rose-500/10 text-rose-400 border-rose-500/20"
+                            }`}>
+                              {msg.reviewAnalysis.npsEstimate > 0 ? "+" : ""}{msg.reviewAnalysis.npsEstimate}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Sentiment Distribution Bar */}
+                        <div className="space-y-1.5 pt-1">
+                          <div className="flex justify-between text-[11px] font-medium">
+                            <span className="text-emerald-400 flex items-center gap-1">
+                              <ThumbsUp className="w-3 h-3" /> Positive: {msg.reviewAnalysis.sentimentDistribution.positivePercent}%
+                            </span>
+                            <span className="text-amber-400">
+                              Neutral: {msg.reviewAnalysis.sentimentDistribution.neutralPercent}%
+                            </span>
+                            <span className="text-rose-400 flex items-center gap-1">
+                              <ThumbsDown className="w-3 h-3" /> Negative: {msg.reviewAnalysis.sentimentDistribution.negativePercent}%
+                            </span>
+                          </div>
+                          <div className="h-2 w-full rounded-full bg-slate-800 overflow-hidden flex">
+                            <div
+                              style={{ width: `${msg.reviewAnalysis.sentimentDistribution.positivePercent}%` }}
+                              className="bg-emerald-500 transition-all duration-500"
+                            />
+                            <div
+                              style={{ width: `${msg.reviewAnalysis.sentimentDistribution.neutralPercent}%` }}
+                              className="bg-amber-500 transition-all duration-500"
+                            />
+                            <div
+                              style={{ width: `${msg.reviewAnalysis.sentimentDistribution.negativePercent}%` }}
+                              className="bg-rose-500 transition-all duration-500"
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Side-by-Side Highlight Cards: Superpower vs. #1 Issue */}
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                        {/* 🟢 Top Customer Love */}
+                        <div className="p-4 rounded-2xl bg-emerald-950/20 border border-emerald-500/30 space-y-2.5">
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-bold text-emerald-400 flex items-center gap-1.5">
+                              <Star className="w-3.5 h-3.5 fill-emerald-400 text-emerald-400" />
+                              Top Customer Love (Moat Superpower)
+                            </span>
+                            <span className="text-[10px] bg-emerald-500/20 text-emerald-300 font-bold px-2 py-0.5 rounded-full">
+                              {msg.reviewAnalysis.bestFeature.percentagePraising}% praise
+                            </span>
+                          </div>
+                          <div className="text-sm font-bold text-white">
+                            {msg.reviewAnalysis.bestFeature.title}
+                          </div>
+                          <div className="p-2.5 rounded-xl bg-slate-950/60 border border-emerald-500/20 text-xs italic text-slate-300">
+                            "{msg.reviewAnalysis.bestFeature.customerQuote}"
+                          </div>
+                          <p className="text-[11px] text-emerald-200/80 leading-relaxed">
+                            {msg.reviewAnalysis.bestFeature.moatAdvantage}
+                          </p>
+                        </div>
+
+                        {/* 🔴 #1 Biggest Customer Issue */}
+                        <div className="p-4 rounded-2xl bg-rose-950/20 border border-rose-500/30 space-y-2.5">
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-bold text-rose-400 flex items-center gap-1.5">
+                              <AlertTriangle className="w-3.5 h-3.5 text-rose-400" />
+                              #1 Customer Bleed & Churn Risk
+                            </span>
+                            <span className="text-[10px] bg-rose-500/20 text-rose-300 font-bold px-2 py-0.5 rounded-full uppercase">
+                              {msg.reviewAnalysis.biggestCustomerIssue.impact} Impact
+                            </span>
+                          </div>
+                          <div className="text-sm font-bold text-white">
+                            {msg.reviewAnalysis.biggestCustomerIssue.title}
+                          </div>
+                          <div className="p-2.5 rounded-xl bg-slate-950/60 border border-rose-500/20 text-xs italic text-slate-300">
+                            "{msg.reviewAnalysis.biggestCustomerIssue.customerQuote}"
+                          </div>
+                          <div className="space-y-1 text-[11px] text-slate-300">
+                            <div className="font-semibold text-rose-300 flex items-start gap-1">
+                              <Trophy className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
+                              <span>How {msg.reviewAnalysis.biggestCustomerIssue.benchmarkCompetitor} Solved This:</span>
+                            </div>
+                            <p className="pl-4 text-slate-300 leading-relaxed">
+                              {msg.reviewAnalysis.biggestCustomerIssue.howLeaderSolvedIt}
+                            </p>
+                            <div className="font-semibold text-rose-400 pt-1 flex items-start gap-1">
+                              <Flame className="w-3.5 h-3.5 text-rose-400 shrink-0 mt-0.5" />
+                              <span>Kaggle Cautionary Lesson:</span>
+                            </div>
+                            <p className="pl-4 text-rose-200/80 leading-relaxed">
+                              {msg.reviewAnalysis.biggestCustomerIssue.cautionaryPeerLesson}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
 
                   {/* Interactive Inline Comparison Graph directly in AI chat */}
                   {msg.sender === "advisor" && msg.chart && msg.chart.metrics && msg.chart.metrics.length > 0 && (
@@ -431,7 +755,7 @@ export default function StartupAiAdvisor() {
                 </div>
                 <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-3.5 text-xs text-slate-400 flex items-center gap-2">
                   <div className="w-3.5 h-3.5 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
-                  <span>Consulting procurement laws & live tender databases...</span>
+                  <span>Auditing customer reviews & Kaggle competitor benchmarks...</span>
                 </div>
               </div>
             )}
@@ -441,14 +765,14 @@ export default function StartupAiAdvisor() {
         )}
       </div>
 
-      {/* Modern Floating Bottom Chat Input (ChatGPT / Claude style) */}
+      {/* Modern Floating Bottom Chat Input */}
       <div className="p-4 bg-slate-950 border-t border-slate-800/80">
         <div className="max-w-3xl mx-auto relative flex items-center">
           <textarea
             value={inputQuery}
             onChange={(e) => setInputQuery(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Message GovProcure Gemini (e.g. How do we beat Siemens? What are the Mid-Day Meal criteria?)..."
+            placeholder="Message GovProcure Gemini or ask 'Audit our customer reviews'..."
             rows={1}
             className="w-full bg-slate-900/90 border border-slate-800 rounded-2xl px-4 py-3.5 pr-14 text-xs sm:text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-blue-500 resize-none leading-normal transition shadow-inner"
           />
