@@ -569,30 +569,48 @@ Respond strictly in valid JSON format with keys:
       let redFlagsToAvoid: string[] = [];
       let suggestedFollowUps: string[] = [];
 
-      // Check if user is asking the classic "What is my USP?" initiation question
-      const isUspCheck = isUspInitiationQuery(q);
-      const hasDetailedPitch =
-        q.length > 50 ||
-        q.includes("we do") ||
-        q.includes("we make") ||
-        q.includes("we build") ||
-        q.includes("we sell") ||
-        q.includes("we provide") ||
-        q.includes("our startup") ||
-        q.includes("our company") ||
-        q.includes("margin") ||
-        q.includes("delivery") ||
-        q.includes("percent") ||
-        q.includes("%");
-
       // Detect sector from conversation context
       const sector = detectSectorFromText(q + " " + historyText);
+
+      // Check if user is asking the classic "What is my USP?" initiation question
+      const isUspCheck = isUspInitiationQuery(q);
 
       // Extract metrics if mentioned
       const marginMatch = q.match(/(\d{1,2})%\s*(margin|gross)/i) || q.match(/(margin|gross)\s*(\w+\s*)?(\d{1,2})%/i);
       const discountMatch = q.match(/(\d{1,2})%\s*(discount|promo|burn)/i) || q.match(/(discount|promo|burn)\s*(\w+\s*)?(\d{1,2})%/i);
       const extractedMargin = marginMatch ? parseInt(marginMatch[1] || marginMatch[3]) : undefined;
       const extractedDiscount = discountMatch ? parseInt(discountMatch[1] || discountMatch[3]) : undefined;
+
+      // Detect if user provided specific numbers, prices, or operational metrics
+      const hasSpecificPricingOrMetrics =
+        Boolean(extractedMargin) ||
+        Boolean(extractedDiscount) ||
+        /\b(\d+)\s*(k|lakh|lakhs|cr|crore|crores|rs|inr|usd|dollars?|percent|%)\b/i.test(q) ||
+        /\b(priced?|prices?|pricing|costs?|cogs|aov|selling for|sells? for|fee|fees)\s*(\w+\s*){0,3}(\d+|₹|\$)/i.test(q) ||
+        /[₹$]\s*\d+/.test(q) ||
+        (/\b\d{2,}\b/.test(q) && (q.includes("price") || q.includes("cost") || q.includes("margin") || q.includes("discount") || q.includes("aov")));
+
+      const hasHardwareOrIp =
+        q.includes("hardware") ||
+        q.includes("sensor") ||
+        q.includes("probe") ||
+        q.includes("patent") ||
+        q.includes("iot") ||
+        q.includes("telemetry") ||
+        q.includes("bms") ||
+        q.includes("fpga") ||
+        q.includes("dgca") ||
+        q.includes("cdsco") ||
+        q.includes("ais") ||
+        q.includes("clinical") ||
+        q.includes("fpo") ||
+        q.includes("gfr 170") ||
+        q.includes("mid-day") ||
+        q.includes("poshan") ||
+        q.includes("temperature");
+
+      // Distinguish Phase 1 (Gist only) from Phase 2 (Specific numbers/metrics provided)
+      const isGistOnly = isUspCheck || (!hasSpecificPricingOrMetrics && !hasHardwareOrIp);
 
       const founderNumbers = {
         grossMargin: extractedMargin ?? (q.includes("50%") ? 50 : q.includes("10%") ? 10 : q.includes("12%") ? 12 : q.includes("14%") ? 14 : 18),
@@ -604,61 +622,130 @@ Respond strictly in valid JSON format with keys:
       // Generate dynamic Recharts data
       chart = generateInlineChartData(sector, founderNumbers);
 
-      if (isUspCheck && !hasDetailedPitch) {
-        // CASE A: User asks about USP / Moat without providing details yet
-        topic = "Competitive Moat & Unit Economics Diagnostic";
-        legalCitation = "DPIIT Innovation Framework • GFR 2017 Rule 170";
-        answer = `Let's dig into your business and uncover your true competitive moat. 
+      const leadCompany = sector.companies.find(c => c.tier === "incumbent") || sector.companies[0];
+      const bestCompany = sector.companies.find(c => c.tier === "leader") || sector.companies[0];
+      const mediocreCompany = sector.companies.find(c => c.tier === "mediocre") || sector.companies[sector.companies.length - 1];
 
-Across thousands of startups and procurement tenders in our database, the single biggest pitfall is confusing an app, good customer service, or introductory discounts with a genuine USP. Large incumbents across tech, logistics, and retail have 100x your capital reserves, established distribution networks, and will easily crush generic features in any open market.
+      // Peer startup matching from platform database
+      const matchingPeers = dbStartups.filter(s =>
+        s.domain.toLowerCase().includes(sector.id.split("_")[0]) ||
+        sector.keywords.some(kw => s.domain.toLowerCase().includes(kw))
+      );
+      const peerText = matchingPeers.length > 0
+        ? matchingPeers.slice(0, 3).map(p => `• **${p.companyName}** (${p.domain} • ${p.city} • Rating: ${p.rating}/5.0 • ${p.dpiitNumber})`).join("\n")
+        : dbStartups.slice(0, 3).map(p => `• **${p.companyName}** (${p.domain} • ${p.city} • Rating: ${p.rating}/5.0)`).join("\n");
 
-To determine whether your venture has a defensible moat — or give you an honest diagnosis if you currently don't have one — I need to understand your core operational profile:
+      // Check if user is asking about a specific live tender from our database
+      let bestTenderMatch: any = null;
+      let highestTenderScore = 0;
+      const isPitchOrStartupQuery = isUspCheck || q.includes("we do") || q.includes("we sell") || q.includes("we build") || q.includes("our startup") || q.includes("margin") || q.includes("pricing") || q.includes("cost") || q.includes("aov") || q.includes("usp");
 
-1. **Brand & Sector:** What is your company name, and what sector are you solving for?
-2. **The Real Problem:** What acute, painful problem do you solve, and who actually writes the check for it?
-3. **The Proprietary Edge:** What stops a competitor with ₹500 Cr from copying you in 14 days? (e.g. proprietary hardware sensors, patents, clinical trials, exclusive supply, or statutory GFR 170 procurement access?)
-4. **The Raw Numbers:** What do your gross margins, service delivery SLAs, organic repeat rates, and discount dependencies look like?
+      if (!isPitchOrStartupQuery) {
+        for (const ch of liveChallenges) {
+          let score = 0;
+          const titleLower = ch.title.toLowerCase();
+          const domainLower = ch.domain.toLowerCase();
 
-**Solution Roadmap:** Once you share your model, I will cross-reference your numbers against our Kaggle empirical datasets of sector leaders (${sector.companies.map(c => c.company).join(", ")}), run your Good vs. Bad Data scorecard, and show you how to leverage GFR 2017 Rule 170 to win 60-day government pilots without bidding against enterprise giants.
+          if (q.includes(titleLower) || titleLower.includes(q)) score += 50;
+          const titleTokens = titleLower.split(/\s+/).filter((t: string) => t.length > 3);
+          for (const token of titleTokens) {
+            if (q.includes(token)) score += 10;
+          }
+          const domainTokens = domainLower.split(/\s+/).filter((t: string) => t.length > 3);
+          for (const token of domainTokens) {
+            if (q.includes(token)) score += 5;
+          }
 
-**Which sector is your startup operating in, and what does your core product or service do?**`;
+          if (score > highestTenderScore) {
+            highestTenderScore = score;
+            bestTenderMatch = ch;
+          }
+        }
+      }
+
+      if (highestTenderScore >= 20 && bestTenderMatch) {
+        topic = `Tender Intelligence: ${bestTenderMatch.title.slice(0, 42)}...`;
+        legalCitation = "GFR 2017 Rule 170 • Departmental Procurement Guidelines";
+        
+        let criteriaListText = "Innovation (30%), Technical Feasibility (30%), Cost (20%), DPIIT Readiness (20%)";
+        try {
+          if (bestTenderMatch.evaluationCriteria && (bestTenderMatch.evaluationCriteria.startsWith("[") || bestTenderMatch.evaluationCriteria.startsWith("{"))) {
+            const parsed = JSON.parse(bestTenderMatch.evaluationCriteria);
+            if (Array.isArray(parsed)) {
+              criteriaListText = parsed.map((c: any) => `${c.name}: ${c.target} (${c.weight}%)`).join(", ");
+            }
+          }
+        } catch (e) {}
+
+        answer = `Here is the procurement intelligence on **"${bestTenderMatch.title}"**:
+
+### Departmental Scope & Budget
+Published by **${bestTenderMatch.department?.deptName || 'the department'}** (${bestTenderMatch.department?.district || 'Maharashtra'}), this tender carries an allocated budget of **₹${(bestTenderMatch.budgetMin / 100000).toFixed(1)}L – ₹${(bestTenderMatch.budgetMax / 100000).toFixed(1)}L** with strict execution constraints: *"${bestTenderMatch.requirements || '60-day sandbox pilot'}"*.
+
+### Evaluation Criteria Breakdown
+Departmental scoring specifically weights: **${criteriaListText}**.
+
+### Strategic Solution for Startups
+1. **Quote Within the Sweet Spot:** Target ₹${((bestTenderMatch.budgetMin + bestTenderMatch.budgetMax) / 200000).toFixed(1)}L to achieve the highest composite technical-financial score without triggering minimum cost threshold audits.
+2. **Claim Statutory EMD Exemption:** Submit your DPIIT recognition certificate under GFR 2017 Rule 170 to waive the 5% Earnest Money Deposit.
+3. **Include Verifiable Telemetry:** Back your proposal with digital IoT telemetry to guarantee milestone approval.
+
+**Would you like me to generate an optimized commercial bid quotation and GFR 170 addendum for this tender?**`;
 
         tacticalSteps = [
-          "Disclose your sector and target customer segment.",
-          "State your net unit economic contribution margin without promotional burn.",
-          "Identify any proprietary hardware, algorithms, or certifications you control."
+          `Quote your commercial offer within the budget ceiling (₹${(bestTenderMatch.budgetMin / 100000).toFixed(1)}L - ₹${(bestTenderMatch.budgetMax / 100000).toFixed(1)}L).`,
+          `Address each custom criterion specifically in your proposal: ${criteriaListText}.`,
+          `Attach your active DPIIT Recognition Certificate to claim mandatory EMD waiver.`
         ];
         redFlagsToAvoid = [
-          "Do not mistake having a mobile app or clean UI for a defensible USP; software frontends can be cloned in 48 hours.",
-          "Avoid quoting Gross Merchandise Value (GMV) that depends on 40%+ discount coupons."
+          "Do not submit non-compliant quotes above the maximum budget ceiling.",
+          "Ensure digital proof / telemetry is cited for each mandatory evaluation criterion."
         ];
         suggestedFollowUps = [
-          "We do 15-minute grocery and medicine delivery with 20% discounts",
-          "We build solar IoT soil probes for farmers with 50% gross margin",
-          "We do mid-day meal delivery with IoT temperature telemetry",
-          "We built an AI customer support agent using OpenAI APIs"
+          `Generate an optimized commercial bid quote for "${bestTenderMatch.title}"`,
+          `How can our startup beat large incumbents on this tender?`,
+          `What is our competitive moat for this department?`
         ];
-      } else if (hasDetailedPitch || isUspCheck) {
-        // CASE B: User provided details or pitched their company across any of our 10 sectors
-        const hasHardwareOrIp =
-          q.includes("hardware") ||
-          q.includes("sensor") ||
-          q.includes("probe") ||
-          q.includes("patent") ||
-          q.includes("iot") ||
-          q.includes("telemetry") ||
-          q.includes("bms") ||
-          q.includes("fpga") ||
-          q.includes("dgca") ||
-          q.includes("cdsco") ||
-          q.includes("ais") ||
-          q.includes("clinical") ||
-          q.includes("fpo") ||
-          q.includes("gfr 170") ||
-          q.includes("mid-day") ||
-          q.includes("poshan") ||
-          q.includes("temperature");
+      } else if (isGistOnly) {
+        // PHASE 1: User provided only the high-level gist or asked "What is my USP?"
+        // We DO NOT give generic platitudes — we specifically ask for their operational & pricing numbers!
+        topic = `${sector.name} — Operational Data Audit & Baseline Request`;
+        legalCitation = "GFR 2017 Rule 170 Procurement Standards • DPIIT Moat Framework";
 
+        answer = `I see you are operating in the **${sector.name}** space. 
+
+To give you an honest diagnostic and benchmark your venture against our Kaggle empirical datasets of sector leaders (**${bestCompany.company}**), incumbents (**${leadCompany.company}**), and cautionary peers (**${mediocreCompany.company}**), **I need the specific operational figures of your company rather than general concepts.**
+
+Please provide these 4 critical data points:
+1. **Current Product & Selling Prices:** Exactly what SKU or service are you selling right now, and what are your exact customer prices / Average Order Value (AOV)? (e.g. ₹280/order, ₹4,999/month, or ₹85,000/hardware unit)
+2. **Unit Cost (COGS) & Gross Margin:** What does it cost you to deliver or manufacture one unit, and what is your current gross margin percentage?
+3. **Acquisition & Discount Burn:** What percentage of your sales currently depend on promo discounts or cashbacks, and what is your organic repeat rate?
+4. **Technology Moat & IP:** Do you build proprietary hardware, IoT firmware, or hold clinical/DGCA certifications, or are you distributing/reselling existing third-party products?
+
+**Why Specifics Matter:**
+Once you share your prices and margins, I will isolate **what is already commoditized by existing players** versus **what NEW white-space value your startup actually creates**, and generate your interactive 4-way comparison graph!
+
+**What is your current selling price or Average Order Value (AOV), and what is your approximate gross margin?**`;
+
+        tacticalSteps = [
+          "State your exact product/service price and Average Order Value (AOV).",
+          "Specify your net gross contribution margin after direct fulfillment/COGS.",
+          "Disclose your promotional discount dependency percentage.",
+          "Identify any proprietary hardware, patents, or statutory certifications you own."
+        ];
+        redFlagsToAvoid = [
+          "Do not quote GMV figures that depend on 40%+ discount burn subsidies.",
+          "Avoid mistaking a standard mobile app or website for a defensible technological moat."
+        ];
+        suggestedFollowUps = [
+          `We sell our product for ₹450 with 40% gross margin and 10% promo burn`,
+          `We do ₹280 AOV delivery with 15% margin and 25% discount coupons`,
+          `We sell IoT hardware units for ₹15,000 with 55% gross margin and patents`,
+          `We are a B2B SaaS platform charging ₹4,999/mo with 75% gross margin`
+        ];
+      } else {
+        // PHASE 2: User provided specific pricing, margins, or operational hardware/IP data!
+        // We run the full Kaggle empirical comparison, isolating "Already There" vs "What Is NEW"
         const hasHighMargin =
           founderNumbers.grossMargin >= 40 ||
           q.includes("40%") ||
@@ -677,201 +764,73 @@ To determine whether your venture has a defensible moat — or give you an hones
           q.includes("dropship") ||
           founderNumbers.grossMargin < 22 ||
           q.includes("discount dependency") ||
-          q.includes("promo");
+          founderNumbers.discountDependency > 45;
 
         const hasDefensibleMoat = (hasHardwareOrIp || hasHighMargin) && !hasSevereRedFlags;
 
-        // Peer startup matching from platform database
-        const matchingPeers = dbStartups.filter(s =>
-          s.domain.toLowerCase().includes(sector.id.split("_")[0]) ||
-          sector.keywords.some(kw => s.domain.toLowerCase().includes(kw))
-        );
+        topic = `${sector.name} — Kaggle Benchmark & White-Space Differentiation`;
+        legalCitation = "GFR 2017 Rule 170 Procurement Standards • Empirical Kaggle Sector Benchmarks";
 
-        const peerText = matchingPeers.length > 0
-          ? matchingPeers.slice(0, 3).map(p => `• **${p.companyName}** (${p.domain} • ${p.city} • Rating: ${p.rating}/5.0 • ${p.dpiitNumber})`).join("\n")
-          : dbStartups.slice(0, 3).map(p => `• **${p.companyName}** (${p.domain} • ${p.city} • Rating: ${p.rating}/5.0)`).join("\n");
+        // Segment what is already there in competitors vs what is new
+        const alreadyInMarket = sector.id === "food_delivery_qcommerce"
+          ? "Customer-facing mobile ordering apps, standard 10–20% introductory discount coupons, standard delivery tracking, and merchant catalog listings. Incumbents like Zomato & Swiggy have spent ₹10,000+ Cr perfecting this infrastructure."
+          : sector.id === "healthtech_medtech"
+          ? "Generic online medicine cataloging, tele-consultation booking calendars, and third-party phlebotomist lab dispatch. These are commodity table-stakes already dominated by Apollo 24/7 and Tata 1mg."
+          : sector.id === "agritech_farming"
+          ? "Basic mandi price listing dashboards, generic farmer WhatsApp advisory groups, and manual produce trading. DeHaat and Ninjacart have already deployed thousands of field centers for commodity trading."
+          : sector.id === "cleantech_ev_energy"
+          ? "Standard electric scooter frames, digital TFT displays, and consumer charging locators. Ola Electric and Ather have mass-manufactured these across lakhs of units."
+          : sector.id === "fintech_lending_payments"
+          ? "Standard payment gateway checkouts, UPI QR code integration, and subprime BNPL cashbacks. Razorpay, PhonePe, and Paytm already capture 95%+ of this market."
+          : sector.id === "edtech_skilling"
+          ? "Pre-recorded lecture libraries, basic MCQ quizzes, and high-pressure telecalling sales teams. Coursera and Byju's have already saturated consumer ad feeds."
+          : sector.id === "logistics_dronetech"
+          ? "Standard parcel tracking portals, generic bike courier dispatch, and manual off-the-shelf camera drone flights. FedEx and Delhivery have locked down high-volume courier transit."
+          : sector.id === "defensetech_aerospace"
+          ? "Basic commercial camera mounts, standard RF transmitters, and off-the-shelf navigation modules. BEL and Zen Technologies control monolithic defense program integrations."
+          : sector.id === "saas_enterprise_ai"
+          ? "Basic ChatGPT wrapper prompts, generic chatbot UI widgets, and standard admin dashboards. These can be cloned in an afternoon using off-the-shelf APIs."
+          : "Standard consumer e-commerce storefronts, digital checkout pipelines, and performance marketing ad funnels on Meta/Google.";
 
-        if (!hasDefensibleMoat) {
-          // Honest Assessment: No USP + Actionable Pivot Solution + Probing Question
-          topic = `${sector.name} — Moat Analysis & Pivot Strategy`;
-          legalCitation = "GFR 2017 Rule 170 Procurement Standards • Empirical Kaggle Sector Data";
+        const whatIsNewAnalysis = hasDefensibleMoat
+          ? `• **Your Novel White-Space Edge:** Your inclusion of **${hasHardwareOrIp ? 'proprietary hardware/telemetry sensors and compliance verification' : 'high-margin contribution (' + founderNumbers.grossMargin + '%) and sustainable direct unit economics'}** is genuinely absent in commoditized aggregator platforms. Incumbents are optimized for high-volume retail transactions, not legally defensible institutional compliance.`
+          : `• **Audit Finding — Zero Novelty Detected:** Looking candidly at your data, **there is currently NOTHING new that big competitors do not already provide.** Your current pricing and margin structure (${founderNumbers.grossMargin}%) indicates you are reselling commodities on thin margins while burning capital on customer acquisition (${founderNumbers.discountDependency}% discount dependency).`;
 
-          const leadCompany = sector.companies.find(c => c.tier === "incumbent") || sector.companies[0];
-          const bestCompany = sector.companies.find(c => c.tier === "leader") || sector.companies[0];
-          const mediocreCompany = sector.companies.find(c => c.tier === "mediocre") || sector.companies[sector.companies.length - 1];
+        answer = `Here is your empirical benchmark analysis in the **${sector.name}** space, cross-referenced against our Kaggle sector datasets:
 
-          answer = `Looking directly at your business model in the **${sector.name}** space, here is my candid assessment: **you currently have no defensible USP.**
+### 1. What Is ALREADY THERE in Existing Competitors (Commoditized Features)
+• **Table-Stakes Infrastructure:** ${alreadyInMarket}
+• **The Incumbent Advantage:** Established players like **${sector.companies.filter(c => c.tier === "incumbent").map(c => c.company).join(", ")}** command massive balance sheets (${leadCompany.annualBurnOrRevenue}) and entrenched distribution channels. Competing directly on these existing features is a guaranteed race to zero.
 
-### Why Big Incumbents Will Crush This Model
-In your sector, established giants like **${sector.companies.filter(c => c.tier === "incumbent").map(c => c.company).join(", ")}** command massive balance sheets (${leadCompany.annualBurnOrRevenue}) and entrenched distribution networks. If your strategy relies on lower prices, fast delivery, or promo discounts, you are trapped in an asymmetric price war.
+### 2. What NEW You Are Doing That Competitors Lack (White-Space Edge)
+${whatIsNewAnalysis}
 
-### The Cautionary Lesson of Mediocre Peers (${mediocreCompany.company})
-Kaggle empirical datasets on struggling and failed competitors in your space (**${mediocreCompany.company}** — *${mediocreCompany.sourceKaggleDataset}*) reveal the exact failure pattern:
+### 3. The Cautionary Lesson of Mediocre Competitors (${mediocreCompany.company})
+Our Kaggle failure analysis dataset (**${mediocreCompany.company}** — *${mediocreCompany.sourceKaggleDataset}*) proves what happens when startups duplicate existing features without a moat:
 • **The Cash Bleed:** ${mediocreCompany.annualBurnOrRevenue}.
 • **The Fatal Trap:** ${mediocreCompany.vulnerability}
-• **Unit Economics Reality:** Running on low gross margins (${mediocreCompany.grossMarginPercent}%) with heavy discount dependency (${mediocreCompany.discountDependencyPercent}%) creates severe customer churn (${mediocreCompany.churnRatePercent}% monthly). Notice on the benchmark chart below that your numbers track dangerously close to this cautionary archetype.
+• **Unit Economics Reality:** Running on ${mediocreCompany.grossMarginPercent}% gross margins with ${mediocreCompany.discountDependencyPercent}% discount burn resulted in catastrophic **${mediocreCompany.churnRatePercent}% customer churn**. As plotted in your comparison graph below, copying incumbents leads straight into this graveyard.
 
-### Good Data vs. Bad Data Diagnostic
-• **Good Data Standards (What Investable Companies Show):** ${sector.goodDataMetrics.map(g => `${g.metric} [${g.target}]`).join("; ")}.
-• **Bad Data Red Flags Present in Your Model:** ${sector.badDataMetrics.map(b => `${b.metric} [${b.warning}]`).join("; ")}.
+### 4. Your Strategic Pivot & Procurement Blueprint
+To transition from a vulnerable commodity into an unassailable high-margin business:
+1. **Target Institutional B2G Compliance:** Pivot from generic consumer retail to municipal and departmental tenders where large consumer platforms cannot legally operate.
+2. **Bundle Proprietary Telemetry Logs:** Integrate calibrated sensors (temperature probes, CAN bus telemetry, or Edge AI) so your service produces legally binding compliance data.
+3. **Adopt the ${bestCompany.company} High-Margin Model:** Eliminate discount coupons; charge high-margin software/service fees (${bestCompany.grossMarginPercent}% gross margin).
+4. **Invoke GFR 2017 Rule 170:** As a DPIIT-recognized startup, bypass traditional 3-year turnover and EMD requirements to win 60-day sandbox pilots directly with state departments.
 
-### Your Strategic Solution & Pivot Blueprint
-To escape the commodity discount trap and build an unassailable, high-margin business:
-1. **Target Institutional B2G Contracts:** Pivot from generic consumer reselling to municipal and departmental compliance where aggregators cannot legally compete.
-2. **Bundle Proprietary Hardware & Telemetry:** Integrate calibrated sensors (temperature probes, CAN bus telemetry, or Edge AI) so your service produces legally binding compliance data.
-3. **Adopt the ${bestCompany.company} Model:** Shift from burning capital on subsidies to high-margin recurring software/telemetry fees (${bestCompany.grossMarginPercent}% gross margin).
-4. **Invoke GFR 2017 Rule 170:** As a DPIIT-recognized startup, bypass traditional 3-year turnover and EMD requirements to enter 60-day sandbox pilots directly with state departments.
-
-### Active Peer Competitors in Our Database
+### 5. Active Peer Competitors in Our Database
 Our platform tracks registered DPIIT startups operating in this vertical:
 ${peerText}
 
-**To help us design your proprietary moat: ${sector.probingQuestions[0]}**`;
+**To lock down your competitive moat: ${sector.probingQuestions[0]}**`;
 
-          tacticalSteps = sector.strategicSolutions;
-          redFlagsToAvoid = sector.badDataMetrics.map(b => `${b.metric}: ${b.warning}`);
-          suggestedFollowUps = [
-            `How do we transition our startup into a B2G compliance model?`,
-            sector.probingQuestions[1] || `What hardware sensors can we integrate to create a moat?`,
-            `How do we cite GFR 2017 Rule 170 to win a state pilot?`
-          ];
-        } else {
-          // Verified Moat + Solution + Probing Question
-          topic = `Verified Defensible Moat in ${sector.name}`;
-          legalCitation = "DPIIT Innovation Framework • GFR 2017 Rule 170(i) Fast-Track Sandbox";
-
-          answer = `Looking closely at your model in the **${sector.name}** space, you have a **verified, defensible strategic moat.**
-
-### Why Your Edge Holds Against Incumbents
-Unlike commoditized aggregators, your control over proprietary hardware, telemetry logs, or healthy gross margins (${founderNumbers.grossMargin}%) insulates your unit economics from predatory price wars. Companies like **${sector.companies.map(c => c.company).join(", ")}** have monolithic legacy structures that struggle to provide granular, tamper-proof compliance data.
-
-### Your Strategic Procurement Advantage
-Under **GFR 2017 Rule 170**, your DPIIT recognition grants you statutory exemptions from prior turnover and Earnest Money Deposits (EMD). You can enter 60-day state government sandbox pilots at 50% lower cost than enterprise consortiums while maintaining strong 35%+ contribution margins.
-
-### Recommended Execution Roadmap
-1. **Certify Technical Envelopes:** Submit your proprietary hardware calibration logs or lab test certificates as annexures to Envelope A.
-2. **Optimize Tender Pricing:** Quote within the optimal bracket of active departmental tenders to maximize technical-commercial composite scoring.
-3. **Automate Milestone Telemetry:** Stream digital sensor telemetry directly to the GovProcure dashboard to trigger automated invoice clearance within 15 days.
-
-### Active Peer Competitors in Our Database
-${peerText}
-
-**For our next strategic milestone: ${sector.probingQuestions[1] || sector.probingQuestions[0]}**`;
-
-          tacticalSteps = [
-            `Submit your Technical Envelope citing your proprietary hardware/IP under GFR 2017 Rule 170.`,
-            `Structure your bid around a 60-day sandbox pilot with automated IoT telemetry verification.`,
-            `Quote within the optimal budget ceiling to maximize your composite technical-financial score.`,
-            `File provisional patent documentation or NABL/CDSCO lab certifications as Envelope A annexures.`
-          ];
-          redFlagsToAvoid = [
-            `Do not dilute your core IP by agreeing to grant exclusive source-code or hardware ownership to the client.`,
-            `Avoid taking on unviable custom feature requests outside the agreed sandbox pilot scope.`
-          ];
-          suggestedFollowUps = [
-            sector.probingQuestions[0],
-            sector.probingQuestions[2] || `What pricing structure yields the highest score in Maharashtra tenders?`,
-            `How do we legally protect our IP under GFR 170?`
-          ];
-        }
-      } else {
-        // Scored match against live challenges
-        let bestMatch: any = null;
-        let highestScore = 0;
-
-        for (const ch of liveChallenges) {
-          let score = 0;
-          const titleLower = ch.title.toLowerCase();
-          const domainLower = ch.domain.toLowerCase();
-
-          if (q.includes(titleLower) || titleLower.includes(q)) score += 50;
-          const titleTokens = titleLower.split(/\s+/).filter((t: string) => t.length > 3);
-          for (const token of titleTokens) {
-            if (q.includes(token)) score += 10;
-          }
-          const domainTokens = domainLower.split(/\s+/).filter((t: string) => t.length > 3);
-          for (const token of domainTokens) {
-            if (q.includes(token)) score += 5;
-          }
-
-          if (score > highestScore) {
-            highestScore = score;
-            bestMatch = ch;
-          }
-        }
-
-        if (highestScore >= 15 && bestMatch) {
-          topic = `Tender Intelligence: ${bestMatch.title.slice(0, 42)}...`;
-          legalCitation = "GFR 2017 Rule 170 • Departmental Procurement Guidelines";
-          
-          let criteriaListText = "Innovation (30%), Technical Feasibility (30%), Cost (20%), DPIIT Readiness (20%)";
-          try {
-            if (bestMatch.evaluationCriteria && (bestMatch.evaluationCriteria.startsWith("[") || bestMatch.evaluationCriteria.startsWith("{"))) {
-              const parsed = JSON.parse(bestMatch.evaluationCriteria);
-              if (Array.isArray(parsed)) {
-                criteriaListText = parsed.map((c: any) => `${c.name}: ${c.target} (${c.weight}%)`).join(", ");
-              }
-            }
-          } catch (e) {}
-
-          answer = `Here is the procurement intelligence on **"${bestMatch.title}"**:
-
-### Departmental Scope & Budget
-Published by **${bestMatch.department?.deptName || 'the department'}** (${bestMatch.department?.district || 'Maharashtra'}), this tender carries an allocated budget of **₹${(bestMatch.budgetMin / 100000).toFixed(1)}L – ₹${(bestMatch.budgetMax / 100000).toFixed(1)}L** with strict execution constraints: *"${bestMatch.requirements || '60-day sandbox pilot'}"*.
-
-### Evaluation Criteria Breakdown
-Departmental scoring specifically weights: **${criteriaListText}**.
-
-### Strategic Solution for Startups
-1. **Quote Within the Sweet Spot:** Target ₹${((bestMatch.budgetMin + bestMatch.budgetMax) / 200000).toFixed(1)}L to achieve the highest composite technical-financial score without triggering minimum cost threshold audits.
-2. **Claim Statutory EMD Exemption:** Submit your DPIIT recognition certificate under GFR 2017 Rule 170 to waive the 5% Earnest Money Deposit.
-3. **Include Verifiable Telemetry:** Back your proposal with digital IoT telemetry to guarantee milestone approval.
-
-**Would you like me to generate an optimized commercial bid quotation and GFR 170 addendum for this tender?**`;
-
-          tacticalSteps = [
-            `Quote your commercial offer within the budget ceiling (₹${(bestMatch.budgetMin / 100000).toFixed(1)}L - ₹${(bestMatch.budgetMax / 100000).toFixed(1)}L).`,
-            `Address each custom criterion specifically in your proposal: ${criteriaListText}.`,
-            `Attach your active DPIIT Recognition Certificate to claim mandatory EMD waiver.`
-          ];
-          redFlagsToAvoid = [
-            "Do not submit non-compliant quotes above the maximum budget ceiling.",
-            "Ensure digital proof / telemetry is cited for each mandatory evaluation criterion."
-          ];
-          suggestedFollowUps = [
-            `Generate an optimized commercial bid quote for "${bestMatch.title}"`,
-            `How can our startup beat large incumbents on this tender?`,
-            `What is our competitive moat for this department?`
-          ];
-        } else {
-          topic = "Universal Startup Scaling & Procurement Intelligence";
-          legalCitation = "DPIIT Startup India Framework • GFR 2017 Rule 170";
-          answer = `Regarding your query on **"${question}"**:
-
-In Maharashtra's public procurement and commercial tech ecosystem, innovative startups scale fastest by leveraging agile sandbox pilots directly with municipal and departmental nodal officers. Currently, there are **${liveChallenges.length} active government challenges** on our platform across Smart Cities, CleanTech, Healthcare, and Agriculture.
-
-### Strategic Solution for Your Venture
-1. **Explore Active Departmental Challenges:** Review published problem statements on the GovProcure portal.
-2. **Price Competitively Under GFR 170:** Legacy enterprise vendors quote 3x to 5x higher with 300+ day implementation cycles. Startups win by offering 28-day deployments and founder-level 24/7 SLAs.
-3. **Structure Digital Milestones:** Tie payment disbursements directly to tamper-proof IoT telemetry logs to ensure automated 15-day settlement.
-
-**What specific product or technology is your startup building, and which customer segment are you targeting?**`;
-
-          tacticalSteps = [
-            "Explore active challenges across Smart Cities, CleanTech, Health, and Education on the GovProcure portal.",
-            "Quote within the defined departmental budget brackets using our AI Tender Copilot to maximize technical score.",
-            "Utilize GFR 2017 Rule 170 to legally waive upfront EMD deposits and turnover restrictions."
-          ];
-          redFlagsToAvoid = [
-            "Do not enter commercial negotiations without a locked technical scope and written milestone delivery timeline.",
-            "Avoid committing to legacy multi-year vendor lock-in; keep your technology stack modular."
-          ];
-          suggestedFollowUps = [
-            "What is my startup's USP and defensible moat compared to big companies?",
-            "Show me all active government tenders in Pune and Maharashtra",
-            "How do I cite GFR 2017 Rule 170 to waive EMD for tenders?"
-          ];
-        }
+        tacticalSteps = sector.strategicSolutions;
+        redFlagsToAvoid = sector.badDataMetrics.map(b => `${b.metric}: ${b.warning}`);
+        suggestedFollowUps = [
+          `How do we transition our startup into a B2G compliance model?`,
+          sector.probingQuestions[1] || `What hardware sensors can we integrate to create a moat?`,
+          `How do we cite GFR 2017 Rule 170 to win a state pilot?`
+        ];
       }
 
       res.status(200).json({

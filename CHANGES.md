@@ -6,7 +6,25 @@
 
 ## 📅 Log Entries
 
-### [2026-09-08] — Kaggle Mediocre & Cautionary Company Benchmarks Across All 10 Sectors + 4-Way In-Chat Comparative Graphs
+### [2026-09-08] — Interactive Two-Phase Company Data Elicitation & White-Space Differentiation Engine ("Already-There" vs. "What's NEW")
+
+#### 🎨 Frontend Boss & ⚙️ Backend Boss
+- **Interactive Two-Phase Conversational Elicitation (`pilot.controller.ts`):**
+  - **Phase 1 (Gist / High-Level Concept Detection):**
+    - When the user tells the AI what they do at a high level (e.g. *"we do drone delivery"*, *"we are an edtech app"*, *"what is my USP?"*), the AI stops assumptions and **first requests the exact operational & financial data of the company**:
+      1. *Current Selling Products & Exact Prices / AOV* (e.g. ₹280/order, ₹4,999/mo, or ₹85,000/device).
+      2. *Direct COGS & Net Gross Contribution Margin %*.
+      3. *Acquisition Channels & Promotional Discount Dependency %*.
+      4. *Technology Moat, Proprietary Hardware/Firmware, or Statutory Certifications*.
+    - Provides sector-tailored sample prompts with realistic numbers so the founder can respond easily.
+  - **Phase 2 (Deep Empirical Kaggle Comparison & White-Space Breakdown):**
+    - Once the founder shares their specific pricing, margins, or operational metrics, the AI executes a thorough data-driven breakdown:
+      - **1. What Is ALREADY THERE in Existing Competitors (Commoditized Features):** Lists the commoditized table-stakes already dominated by incumbents (e.g. user app, standard 20% discounts, delivery tracking, generic video libraries) with ₹10,000+ Cr balance sheets.
+      - **2. What NEW You Are Doing That Competitors Lack (White-Space Edge):** Identifies true novel differentiation (e.g. proprietary sensor telemetry, high gross margin, GFR 170 public procurement pilot compliance). If the startup is merely reselling commodities, issues a candid: *"Audit Finding — Zero Novelty Detected"*.
+      - **3. The Cautionary Lesson of Mediocre Peers from Kaggle:** Details the fatal burn spiral of struggling competitors (Dunzo, Foodpanda IN, WhiteHat Jr, ZestMoney, CKD kit assemblers) with their exact failure metrics.
+      - **4. 4-Way In-Chat Recharts Graph:** Plots side-by-side comparison (`Your Startup` vs `Industry Leader` vs `Big Incumbents Avg` vs `Mediocre Peer`).
+      - **5. Strategic Solution Blueprint & Probing Question:** Provides GFR 170 procurement pathways and closes with an intelligent follow-up question regarding the startup's next operational milestone.
+
 
 #### 🎨 Frontend Boss & ⚙️ Backend Boss
 - **Empirical Kaggle Mediocre & Cautionary Company Benchmarks (`sectorKnowledge.ts`):**
