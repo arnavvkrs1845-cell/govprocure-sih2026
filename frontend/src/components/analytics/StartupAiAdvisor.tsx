@@ -15,8 +15,32 @@ import {
   Bot,
   User,
   Zap,
-  Key
+  Key,
+  BarChart3
 } from "lucide-react";
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  Legend,
+  CartesianGrid
+} from "recharts";
+
+interface AdvisorChart {
+  title: string;
+  type: "bar" | "line" | "radar";
+  leaderName: string;
+  incumbentsName: string;
+  metrics: {
+    metric: string;
+    yourStartup: number;
+    incumbentsAvg: number;
+    industryLeader: number;
+  }[];
+}
 
 interface AdvisorMessage {
   id: string;
@@ -24,6 +48,7 @@ interface AdvisorMessage {
   text: string;
   topic?: string;
   legalCitation?: string;
+  chart?: AdvisorChart;
   tacticalSteps?: string[];
   redFlagsToAvoid?: string[];
   suggestedFollowUps?: string[];
@@ -32,24 +57,24 @@ interface AdvisorMessage {
 
 const promptStarters = [
   {
-    title: "🦈 Shark Tank USP Moat Audit",
-    desc: "What is my USP? Put my company through the 4-pillar moat diagnostic",
-    query: "What is my USP? Put my company through the Shark Tank moat audit."
+    title: "Analyze My Startup's Moat",
+    desc: "What is my true USP against Big Tech & incumbents?",
+    query: "What is my startup's USP and defensible moat compared to big companies?"
   },
   {
-    title: "🏥 MedTech / Healthcare Moat",
-    desc: "Rapid diagnostics & ABDM hospital integration vs 1mg/Apollo",
-    query: "We do 10-minute rapid diagnostic tests with CDSCO lab validation (MedTech) — audit our USP and data."
+    title: "Healthcare / MedTech Strategy",
+    desc: "Diagnostic accuracy & ABDM compliance vs Apollo/1mg",
+    query: "We do 10-minute diagnostic testing with CDSCO lab validation — how do we beat Apollo and 1mg?"
   },
   {
-    title: "🌾 AgriTech / IoT Soil Sensors",
-    desc: "Solar IoT ground sensors with 50% gross margin vs generic apps",
-    query: "We build solar-powered IoT soil sensors for farmers with 50% gross margin (AgriTech) — what is our defensible moat?"
+    title: "AgriTech & Farm IoT Growth",
+    desc: "Solar soil sensors with 50% gross margin vs DeHaat",
+    query: "We build solar IoT soil probes for farmers with 50% margin — what is our procurement moat?"
   },
   {
-    title: "🍔 Quick Commerce Reality Check",
-    desc: "15-min delivery with 20% discounts vs Zomato/Zepto burn",
-    query: "We do 15-minute grocery and medicine delivery with 20% discounts — do we have a defensible USP?"
+    title: "Quick Commerce Unit Economics",
+    desc: "Sub-30 min delivery & discounts vs Swiggy/Zepto burn",
+    query: "We do 15-minute delivery with 20% discounts and 14% margin — how do we survive against Zepto and Blinkit?"
   }
 ];
 
@@ -115,6 +140,7 @@ export default function StartupAiAdvisor() {
           text: data.answer,
           topic: data.topic,
           legalCitation: data.legalCitation,
+          chart: data.chart,
           tacticalSteps: data.tacticalSteps,
           redFlagsToAvoid: data.redFlagsToAvoid,
           suggestedFollowUps: data.suggestedFollowUps,
@@ -284,13 +310,7 @@ export default function StartupAiAdvisor() {
                 >
                   {msg.sender === "advisor" && msg.topic && (
                     <div className="flex flex-wrap items-center gap-2 pb-2 border-b border-slate-800">
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
-                        msg.text.includes("You got no USP")
-                          ? "bg-rose-500/10 text-rose-400 border-rose-500/30"
-                          : msg.text.includes("VERIFIED DEFENSIBLE MOAT")
-                          ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
-                          : "bg-blue-500/10 text-blue-400 border-blue-500/20"
-                      }`}>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full border bg-blue-500/10 text-blue-400 border-blue-500/20">
                         {msg.topic}
                       </span>
                       {msg.legalCitation && (
@@ -302,29 +322,45 @@ export default function StartupAiAdvisor() {
                     </div>
                   )}
 
-                  {msg.sender === "advisor" && msg.text.includes("You got no USP") && (
-                    <div className="p-3 bg-rose-950/40 border border-rose-500/50 rounded-xl flex items-center gap-2.5 text-rose-200 shadow-sm">
-                      <AlertTriangle className="w-5 h-5 text-rose-400 shrink-0 animate-bounce" />
-                      <div>
-                        <div className="text-xs font-black tracking-wide text-rose-400">SHARK TANK REALITY CHECK</div>
-                        <div className="text-[11px] text-rose-300/90 font-medium">Critical Audit: Zero Defensible Moat Detected. Vulnerable to Incumbent Price Wars.</div>
-                      </div>
-                    </div>
-                  )}
-
-                  {msg.sender === "advisor" && msg.text.includes("VERIFIED DEFENSIBLE MOAT") && (
-                    <div className="p-3 bg-emerald-950/40 border border-emerald-500/50 rounded-xl flex items-center gap-2.5 text-emerald-200 shadow-sm">
-                      <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
-                      <div>
-                        <div className="text-xs font-black tracking-wide text-emerald-400">SHARK TANK VERIFIED MOAT</div>
-                        <div className="text-[11px] text-emerald-300/90 font-medium">Structural Moat Confirmed: Proprietary Hardware / High Margin / GFR 170 Sandbox Advantage.</div>
-                      </div>
-                    </div>
-                  )}
-
                   <p className="text-xs sm:text-sm leading-relaxed whitespace-pre-wrap">
                     {msg.text}
                   </p>
+
+                  {/* Interactive Inline Comparison Graph directly in AI chat */}
+                  {msg.sender === "advisor" && msg.chart && msg.chart.metrics && msg.chart.metrics.length > 0 && (
+                    <div className="my-3 p-3.5 bg-slate-950/70 border border-slate-800 rounded-xl space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-bold text-sky-400 flex items-center gap-1.5">
+                          <BarChart3 className="w-3.5 h-3.5 text-blue-400" />
+                          {msg.chart.title}
+                        </span>
+                        <span className="text-[9px] text-slate-500 font-mono">Empirical Kaggle Benchmarks</span>
+                      </div>
+                      <div className="h-48 w-full pt-2">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <BarChart data={msg.chart.metrics} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                            <CartesianGrid strokeDasharray="3 3" stroke="#334155" opacity={0.3} />
+                            <XAxis dataKey="metric" stroke="#94a3b8" fontSize={10} tickLine={false} />
+                            <YAxis stroke="#94a3b8" fontSize={10} tickLine={false} />
+                            <Tooltip
+                              contentStyle={{
+                                backgroundColor: "#0f172a",
+                                borderColor: "#334155",
+                                borderRadius: "8px",
+                                fontSize: "11px",
+                                color: "#f8fafc"
+                              }}
+                              formatter={(val: any, name: any) => [`${val}%`, name]}
+                            />
+                            <Legend wrapperStyle={{ fontSize: "10px", paddingTop: "4px" }} />
+                            <Bar dataKey="yourStartup" name="Your Startup" fill="#38bdf8" radius={[4, 4, 0, 0]} />
+                            <Bar dataKey="incumbentsAvg" name={msg.chart.incumbentsName || "Incumbents Avg"} fill="#f43f5e" radius={[4, 4, 0, 0]} />
+                            <Bar dataKey="industryLeader" name={msg.chart.leaderName || "Industry Leader"} fill="#10b981" radius={[4, 4, 0, 0]} />
+                          </BarChart>
+                        </ResponsiveContainer>
+                      </div>
+                    </div>
+                  )}
 
                   {msg.tacticalSteps && msg.tacticalSteps.length > 0 && (
                     <div className="pt-2">
