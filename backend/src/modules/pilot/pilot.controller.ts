@@ -475,7 +475,7 @@ Evaluation Criteria: ${criteriaSummary}`;
       if (activeGeminiKey) {
         try {
           const geminiPrompt = `You are GovProcure AI — an elite, omniscient startup mentor and procurement strategist for tech founders (like ChatGPT meets a top Silicon Valley & Indian venture partner).
-You have access to live Maharashtra government departmental tenders, registered DPIIT startups, and empirical Kaggle datasets across all major sectors (Zomato, Swiggy, Zepto, Apollo, 1mg, DeHaat, Tesla, Ola, Stripe, Razorpay, PhysicsWallah, Byju's, Delhivery, Lockheed, Zoho, etc.).
+You have access to live Maharashtra government departmental tenders, registered DPIIT startups, and empirical Kaggle datasets across all major sectors, including industry leaders (Zerodha, Zoho, Qure.ai, John Deere), big incumbents (Zomato, Swiggy, Apollo, Ola, Razorpay), and mediocre/struggling cautionary competitors (Dunzo, Foodpanda, WhiteHat Jr, ZestMoney, generic kit assemblers, generic GPT wrappers).
 
 ACTIVE GOVERNMENT TENDERS:
 ${formattedTendersList}
@@ -493,26 +493,27 @@ CRITICAL OPERATING RULES:
 1. Speak naturally, authoritatively, and conversationally like ChatGPT/Gemini. Do NOT output robotic section tags or separate "Shark Tank Audit" headers. All financial rigor, scrutiny, and procurement intelligence must be woven naturally into your conversational reasoning.
 2. In every single response:
    - Provide incisive diagnostic feedback on the startup's model.
-   - If their numbers are weak or they are just copying big apps, be brutally honest in the text: explain why they currently have no defensible USP against big tech.
+   - If their numbers are weak or they are just copying big apps, be brutally honest in the text: explain why they currently have no defensible USP against big tech, citing how mediocre/distressed companies from Kaggle datasets failed in this exact trap.
    - Always provide a clear, high-value strategic solution or pivot (e.g. GFR 2017 Rule 170 60-day sandbox pilots, proprietary IoT telemetry, low-take-rate B2B models).
    - Always conclude your message by asking an intelligent, direct probing question regarding their startup to continue the interactive dialogue.
-3. Include an inline comparison chart data object comparing their startup to sector incumbents and leaders.
+3. Include an inline comparison chart data object comparing their startup to sector leaders, big incumbents, and mediocre/cautionary competitors from Kaggle.
 
 Respond strictly in valid JSON format with keys:
 {
   "topic": "Natural topic title (e.g. Unit Economics & Strategic Moat)",
   "legalCitation": "Relevant statutory regulation (e.g. GFR 2017 Rule 170, FSSAI Act, DPDP Act)",
-  "answer": "Complete, natural conversational response. Direct diagnosis, honest USP evaluation, clear solution, and ending with an engaging question about their startup.",
+  "answer": "Complete, natural conversational response. Direct diagnosis, honest USP evaluation referencing leaders and cautionary mediocre peers, clear solution, and ending with an engaging question about their startup.",
   "chart": {
     "title": "Chart title",
     "type": "bar",
-    "leaderName": "Leader name",
-    "incumbentsName": "Incumbents average",
+    "leaderName": "Leader name (e.g. Qure.ai)",
+    "incumbentsName": "Big Incumbents Avg",
+    "mediocreName": "Mediocre Peer (e.g. Dunzo / Cautionary)",
     "metrics": [
-      { "metric": "Gross Margin %", "yourStartup": 18, "incumbentsAvg": 35, "industryLeader": 60 },
-      { "metric": "Customer Churn %", "yourStartup": 22, "incumbentsAvg": 14, "industryLeader": 5 },
-      { "metric": "Discount Burn %", "yourStartup": 60, "incumbentsAvg": 30, "industryLeader": 8 },
-      { "metric": "Retention Rate %", "yourStartup": 16, "incumbentsAvg": 45, "industryLeader": 75 }
+      { "metric": "Gross Margin %", "yourStartup": 18, "industryLeader": 78, "incumbentsAvg": 35, "mediocreCo": 8 },
+      { "metric": "Customer Churn %", "yourStartup": 22, "industryLeader": 4, "incumbentsAvg": 16, "mediocreCo": 42 },
+      { "metric": "Discount Burn %", "yourStartup": 60, "industryLeader": 5, "incumbentsAvg": 32, "mediocreCo": 76 },
+      { "metric": "Repeat Rate %", "yourStartup": 16, "industryLeader": 88, "incumbentsAvg": 45, "mediocreCo": 16 }
     ]
   },
   "tacticalSteps": ["Actionable step 1", "Actionable step 2", "Actionable step 3"],
@@ -695,23 +696,30 @@ To determine whether your venture has a defensible moat — or give you an hones
           topic = `${sector.name} — Moat Analysis & Pivot Strategy`;
           legalCitation = "GFR 2017 Rule 170 Procurement Standards • Empirical Kaggle Sector Data";
 
-          const leadCompany = sector.companies[0];
-          const bestCompany = sector.companies.find(c => c.takeRateOrEbitdaPercent > 10) || sector.companies[0];
+          const leadCompany = sector.companies.find(c => c.tier === "incumbent") || sector.companies[0];
+          const bestCompany = sector.companies.find(c => c.tier === "leader") || sector.companies[0];
+          const mediocreCompany = sector.companies.find(c => c.tier === "mediocre") || sector.companies[sector.companies.length - 1];
 
           answer = `Looking directly at your business model in the **${sector.name}** space, here is my candid assessment: **you currently have no defensible USP.**
 
 ### Why Big Incumbents Will Crush This Model
-In your sector, established players like **${sector.companies.map(c => c.company).join(", ")}** command massive balance sheets (${leadCompany.annualBurnOrRevenue}) and entrenched logistics networks. If your strategy relies on fast delivery, lower prices, or heavy promo discounts, you are trapped in an asymmetric price war. Kaggle empirical datasets indicate that ${leadCompany.vulnerability} Relying on 40%+ promotional subsidies creates severe customer churn (${founderNumbers.churnRate}% monthly)—the moment discounts stop, customers defect to whichever app offers the next coupon.
+In your sector, established giants like **${sector.companies.filter(c => c.tier === "incumbent").map(c => c.company).join(", ")}** command massive balance sheets (${leadCompany.annualBurnOrRevenue}) and entrenched distribution networks. If your strategy relies on lower prices, fast delivery, or promo discounts, you are trapped in an asymmetric price war.
+
+### The Cautionary Lesson of Mediocre Peers (${mediocreCompany.company})
+Kaggle empirical datasets on struggling and failed competitors in your space (**${mediocreCompany.company}** — *${mediocreCompany.sourceKaggleDataset}*) reveal the exact failure pattern:
+• **The Cash Bleed:** ${mediocreCompany.annualBurnOrRevenue}.
+• **The Fatal Trap:** ${mediocreCompany.vulnerability}
+• **Unit Economics Reality:** Running on low gross margins (${mediocreCompany.grossMarginPercent}%) with heavy discount dependency (${mediocreCompany.discountDependencyPercent}%) creates severe customer churn (${mediocreCompany.churnRatePercent}% monthly). Notice on the benchmark chart below that your numbers track dangerously close to this cautionary archetype.
 
 ### Good Data vs. Bad Data Diagnostic
 • **Good Data Standards (What Investable Companies Show):** ${sector.goodDataMetrics.map(g => `${g.metric} [${g.target}]`).join("; ")}.
 • **Bad Data Red Flags Present in Your Model:** ${sector.badDataMetrics.map(b => `${b.metric} [${b.warning}]`).join("; ")}.
 
 ### Your Strategic Solution & Pivot Blueprint
-To transform your venture from a vulnerable reseller into an unassailable, high-margin business, here is the exact pivot playbook:
-1. **Target Institutional B2G Contracts:** Pivot from generic consumer delivery to state compliance (e.g. municipal hospital supply or school mid-day meals) where large commercial aggregators cannot legally compete.
-2. **Bundle Proprietary Hardware & Telemetry:** Integrate calibrated sensors (temperature probes, GPS telemetry, or Edge AI) so your service produces legally binding compliance data.
-3. **Adopt the ${bestCompany.company} Low-Take-Rate Model:** Charge low platform fees (4%–8%) to win fierce merchant loyalty rather than burning capital on proprietary delivery fleets.
+To escape the commodity discount trap and build an unassailable, high-margin business:
+1. **Target Institutional B2G Contracts:** Pivot from generic consumer reselling to municipal and departmental compliance where aggregators cannot legally compete.
+2. **Bundle Proprietary Hardware & Telemetry:** Integrate calibrated sensors (temperature probes, CAN bus telemetry, or Edge AI) so your service produces legally binding compliance data.
+3. **Adopt the ${bestCompany.company} Model:** Shift from burning capital on subsidies to high-margin recurring software/telemetry fees (${bestCompany.grossMarginPercent}% gross margin).
 4. **Invoke GFR 2017 Rule 170:** As a DPIIT-recognized startup, bypass traditional 3-year turnover and EMD requirements to enter 60-day sandbox pilots directly with state departments.
 
 ### Active Peer Competitors in Our Database

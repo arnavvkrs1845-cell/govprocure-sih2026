@@ -34,11 +34,13 @@ interface AdvisorChart {
   type: "bar" | "line" | "radar";
   leaderName: string;
   incumbentsName: string;
+  mediocreName?: string;
   metrics: {
     metric: string;
     yourStartup: number;
     incumbentsAvg: number;
     industryLeader: number;
+    mediocreCo?: number;
   }[];
 }
 
@@ -336,7 +338,7 @@ export default function StartupAiAdvisor() {
                         </span>
                         <span className="text-[9px] text-slate-500 font-mono">Empirical Kaggle Benchmarks</span>
                       </div>
-                      <div className="h-48 w-full pt-2">
+                      <div className="h-52 w-full pt-2">
                         <ResponsiveContainer width="100%" height="100%">
                           <BarChart data={msg.chart.metrics} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                             <CartesianGrid strokeDasharray="3 3" stroke="#334155" opacity={0.3} />
@@ -353,9 +355,12 @@ export default function StartupAiAdvisor() {
                               formatter={(val: any, name: any) => [`${val}%`, name]}
                             />
                             <Legend wrapperStyle={{ fontSize: "10px", paddingTop: "4px" }} />
-                            <Bar dataKey="yourStartup" name="Your Startup" fill="#38bdf8" radius={[4, 4, 0, 0]} />
-                            <Bar dataKey="incumbentsAvg" name={msg.chart.incumbentsName || "Incumbents Avg"} fill="#f43f5e" radius={[4, 4, 0, 0]} />
-                            <Bar dataKey="industryLeader" name={msg.chart.leaderName || "Industry Leader"} fill="#10b981" radius={[4, 4, 0, 0]} />
+                            <Bar dataKey="yourStartup" name="Your Startup" fill="#38bdf8" radius={[3, 3, 0, 0]} />
+                            <Bar dataKey="industryLeader" name={msg.chart.leaderName || "Industry Leader"} fill="#10b981" radius={[3, 3, 0, 0]} />
+                            <Bar dataKey="incumbentsAvg" name={msg.chart.incumbentsName || "Incumbents Avg"} fill="#60a5fa" radius={[3, 3, 0, 0]} />
+                            {msg.chart.mediocreName && (
+                              <Bar dataKey="mediocreCo" name={msg.chart.mediocreName || "Mediocre Peer"} fill="#f43f5e" radius={[3, 3, 0, 0]} />
+                            )}
                           </BarChart>
                         </ResponsiveContainer>
                       </div>

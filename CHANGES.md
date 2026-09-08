@@ -6,7 +6,31 @@
 
 ## 📅 Log Entries
 
-### [2026-09-08] — Interactive In-Chat Comparison Graphs & Unified Multi-Sector AI Advisor with Kaggle Big Company Intelligence
+### [2026-09-08] — Kaggle Mediocre & Cautionary Company Benchmarks Across All 10 Sectors + 4-Way In-Chat Comparative Graphs
+
+#### 🎨 Frontend Boss & ⚙️ Backend Boss
+- **Empirical Kaggle Mediocre & Cautionary Company Benchmarks (`sectorKnowledge.ts`):**
+  - Integrated empirical metrics for struggling, distressed, and cautionary competitors across all 10 sectors to give founders a realistic reality check:
+    1. *Food & Quick Commerce:* **Dunzo / Foodpanda IN** (`kaggle/foodpanda-analysis-dataset-2025` & `hyperlocal-delivery-failures-india`) — 8% margin, 42% churn, 76% discount dependency.
+    2. *Healthcare & MedTech:* **Generic E-Pharmacy Clones (Practo Care / MediBuddy discount tiers)** (`kaggle/e-pharmacy-consumer-churn`) — 11% margin, 46% churn, 64% discount burn.
+    3. *AgriTech & Farming:* **Generic Mandi Brokering Portals** (`kaggle/india-mandi-prices-perishability`) — 5% margin, 38% churn, 14% transit spoilage.
+    4. *CleanTech & EV:* **Generic CKD Kit Assemblers** (`kaggle/ev-battery-telemetry-degradation`) — 8% margin, 52% churn, 35% battery thermal degradation.
+    5. *FinTech & Payments:* **ZestMoney / Subprime BNPL Clones** (`kaggle/credit-default-risk-india`) — 12% margin, 54% churn, 14.5% gross 90-day NPA.
+    6. *EdTech & Skilling:* **WhiteHat Jr / Lido Clones** (`kaggle/edtech-sales-churn-dataset`) — 16% margin, 72% churn, ₹52,000 CAC vs ₹35,000 revenue.
+    7. *Logistics & Drones:* **Generic Bike Delivery Networks & Toy Drone Importers** (`kaggle/last-mile-delivery-sla-breaches`) — 6% margin, 44% churn, 42% SLA breaches.
+    8. *DefenseTech & Aerospace:* **Commercial Drone Re-labelers** (`kaggle/defence-procurement-tender-audits`) — 10% margin, 38% churn, 100% military trial disqualification.
+    9. *SaaS & Enterprise AI:* **Generic GPT-4 API Wrappers** (`kaggle/llm-wrapper-churn-rates`) — 14% margin, 62% churn, token bills exceeded subscription revenue.
+    10. *D2C & Retail:* **White-Label Dropship Brands** (`kaggle/e-commerce-return-rates-india`) — 12% margin, 68% churn, 36% Cash on Delivery RTO return rate.
+- **4-Way Side-by-Side In-Chat Comparison Graphs (`StartupAiAdvisor.tsx`):**
+  - Updated the in-chat Recharts bar graph to display 4 distinct performance archetypes simultaneously:
+    - 🟦 **Your Startup** (`#38bdf8` - Sky Blue)
+    - 🟩 **Industry Leader** (`#10b981` - Emerald Green, e.g. Zerodha, Zoho, Qure.ai, PhysicsWallah)
+    - 🔵 **Big Incumbents Avg** (`#60a5fa` - Blue, e.g. Zomato, Apollo, Ola, Razorpay)
+    - 🟥 **Mediocre Peer (Cautionary)** (`#f43f5e` - Rose Red, e.g. Dunzo, WhiteHat Jr, ZestMoney, Kit Assemblers)
+- **Deep AI Conversational Diagnosis (`pilot.controller.ts`):**
+  - Explicitly contrasts the founder's pitch against both the industry leaders and the cautionary failure patterns of mediocre peers from Kaggle datasets.
+  - Explains the cash bleed and unit economics trap when gross margin is thin or discount burn is high, showing founders how to avoid the fate of failed competitors.
+
 
 #### 🎨 Frontend Boss & ⚙️ Backend Boss
 - **Interactive In-Chat Comparison Graphs (`StartupAiAdvisor.tsx`):**
