@@ -10,6 +10,18 @@ import {
 
 const prisma = new PrismaClient();
 
+export function isGreeting(text: string): boolean {
+  const clean = text.toLowerCase().trim().replace(/[^a-z0-9\s]/g, "");
+  const greetings = [
+    "hi", "hello", "hey", "hey there", "hola", "namaste", "good morning", "good evening", 
+    "good afternoon", "greetings", "sup", "yo", "start", "get started", "who are you", 
+    "what can you do", "help", "how does this work", "how do you work", "test"
+  ];
+  if (greetings.includes(clean)) return true;
+  if (/^(hi|hello|hey|hola|namaste)\b/i.test(clean) && clean.length <= 16) return true;
+  return false;
+}
+
 export const pilotController = {
   // POST /api/pilots/apply
   async applyToChallenge(req: Request, res: Response) {
@@ -486,7 +498,8 @@ Evaluation Criteria: ${criteriaSummary}`;
       // Distinguish if founder has provided specific operational numbers vs high-level gist
       const hasProvidedBusinessData = Boolean(extractedMargin !== undefined || extractedDiscount !== undefined || priceMatch);
       const isUspCheck = isUspInitiationQuery(q);
-      const isGistOnly = isUspCheck || !hasProvidedBusinessData;
+      const isGreetingQuery = isGreeting(q);
+      const isGistOnly = isGreetingQuery || isUspCheck || !hasProvidedBusinessData;
 
       // 2. Try Calling Real Google Gemini API if key is available
       const activeGeminiKey = geminiApiKey || process.env.GEMINI_API_KEY;
@@ -507,12 +520,16 @@ FOUNDER MESSAGE:
 PREVIOUS CONVERSATION CONTEXT:
 "${historyText.slice(-600)}"
 
-HAS FOUNDER PROVIDED SPECIFIC BUSINESS DATA (Prices, AOV, Gross Margin %, COGS, or Discount Burn)?
-${hasProvidedBusinessData && !isUspCheck ? "YES — Specific business numbers provided." : "NO — Founder has NOT provided specific operational or pricing numbers yet."}
+USER INTENT:
+${isGreetingQuery ? "GREETING / HELLO — Introduce yourself warmly as GovProcure AI, explain what you do (stress-test startups against Kaggle datasets, find GFR 170 tenders, white-space differentiation), and ask the founder what startup they are building and in which sector. Set 'chart': null." : hasProvidedBusinessData && !isUspCheck ? "STAGE 2 — Specific business numbers provided." : "STAGE 1 — Information gathering and interactive probing."}
 
 CRITICAL OPERATING RULES:
 1. Speak naturally, authoritatively, and conversationally like ChatGPT/Gemini/Claude (or a senior venture partner on Shark Tank). Do NOT output robotic section tags or separate "Shark Tank Audit" headers. All financial scrutiny and procurement intelligence must be woven naturally into your conversational response.
-2. INTERACTIVE 2-STAGE PROTOCOL:
+2. INTERACTIVE PROTOCOL:
+   - IF GREETING (e.g. "hi", "hello"):
+     * Welcome the founder enthusiastically.
+     * State that you help benchmark unit economics against Kaggle datasets of leaders and failed competitors, and win GFR 170 public procurement pilots.
+     * Ask them what product or service they are building and in what sector. Set "chart": null.
    - STAGE 1 (If founder has NOT provided specific business numbers yet):
      * DO NOT output a comparison chart! Set "chart": null.
      * DO NOT invent fake metrics or declare a premature audit verdict saying they have no USP.
@@ -534,7 +551,7 @@ CRITICAL OPERATING RULES:
 
 Respond strictly in valid JSON format with keys:
 {
-  "topic": "Natural topic title (e.g. Unit Economics & Strategic Moat)",
+  "topic": "Natural topic title",
   "legalCitation": "Relevant statutory regulation (e.g. GFR 2017 Rule 170, FSSAI Act, DPDP Act)",
   "answer": "Complete, natural conversational response.",
   "chart": null,
@@ -610,32 +627,86 @@ Respond strictly in valid JSON format with keys:
       // Check if user is asking about a specific live tender from our database
       let bestTenderMatch: any = null;
       let highestTenderScore = 0;
-      const isPitchOrStartupQuery = isUspCheck || q.includes("we do") || q.includes("we sell") || q.includes("we build") || q.includes("our startup") || q.includes("margin") || q.includes("pricing") || q.includes("cost") || q.includes("aov") || q.includes("usp");
+      const cleanQ = q.toLowerCase().trim();
+      const isPitchOrStartupQuery = isGreetingQuery || isUspCheck || q.includes("we do") || q.includes("we sell") || q.includes("we build") || q.includes("our startup") || q.includes("margin") || q.includes("pricing") || q.includes("cost") || q.includes("aov") || q.includes("usp") || q.includes("product") || q.includes("build") || q.includes("service");
 
-      if (!isPitchOrStartupQuery) {
+      const hasTenderIntent = cleanQ.includes("tender") || cleanQ.includes("bid") || cleanQ.includes("pilot") || cleanQ.includes("rfp") || cleanQ.includes("procurement") || cleanQ.includes("challenge") || cleanQ.includes("department");
+
+      if (!isPitchOrStartupQuery && !isGreetingQuery && cleanQ.length >= 6) {
         for (const ch of liveChallenges) {
           let score = 0;
           const titleLower = ch.title.toLowerCase();
           const domainLower = ch.domain.toLowerCase();
 
-          if (q.includes(titleLower) || titleLower.includes(q)) score += 50;
-          const titleTokens = titleLower.split(/\s+/).filter((t: string) => t.length > 3);
-          for (const token of titleTokens) {
-            if (q.includes(token)) score += 10;
-          }
-          const domainTokens = domainLower.split(/\s+/).filter((t: string) => t.length > 3);
-          for (const token of domainTokens) {
-            if (q.includes(token)) score += 5;
+          // Match exact title only if query is substantial (at least 10 chars)
+          if (cleanQ.length >= 10 && (titleLower.includes(cleanQ) || cleanQ.includes(titleLower))) {
+            score += 50;
           }
 
-          if (score > highestTenderScore) {
+          // Match distinct significant words (length >= 4, ignoring common stop words)
+          const stopWords = new Set(["with", "from", "that", "this", "what", "where", "when", "your", "have", "more", "some", "like", "high", "good", "need", "give", "help", "show", "tell", "know", "about"]);
+          const qWords = cleanQ.split(/[\s,.-]+/).filter(w => w.length >= 4 && !stopWords.has(w));
+          let matchedWordCount = 0;
+          for (const word of qWords) {
+            const wordRegex = new RegExp(`\\b${word}\\b`, "i");
+            if (wordRegex.test(titleLower)) {
+              score += 15;
+              matchedWordCount++;
+            }
+            if (wordRegex.test(domainLower)) {
+              score += 10;
+              matchedWordCount++;
+            }
+          }
+
+          if (hasTenderIntent) {
+            score += 15;
+          }
+
+          // Must match at least 2 significant keywords or have explicit tender intent + 1 keyword
+          if ((matchedWordCount >= 2 || (hasTenderIntent && matchedWordCount >= 1)) && score > highestTenderScore) {
             highestTenderScore = score;
             bestTenderMatch = ch;
           }
         }
       }
 
-      if (highestTenderScore >= 20 && bestTenderMatch) {
+      if (isGreetingQuery) {
+        topic = "GovProcure AI — Interactive Startup Copilot";
+        legalCitation = "GFR 2017 Rule 170 • DPIIT Innovation Ecosystem";
+        answer = `Hello! I am **GovProcure AI** — your interactive startup co-founder and government procurement strategist.
+
+I am built to help your startup:
+1. **Stress-Test Your Startup:** Benchmark your unit economics, pricing, and gross margins against empirical Kaggle datasets of industry leaders, big tech incumbents, and cautionary competitor failures.
+2. **Find & Win Government Tenders:** Unlock DPIIT 60-day sandbox pilots, claim statutory GFR 2017 Rule 170 Earnest Money Deposit (EMD) waivers, and beat big tech on departmental bids.
+3. **Discover Your True Moat:** Isolate what's already commoditized by existing giants versus what NEW defensible moat your company actually creates.
+
+---
+
+### Where should we start?
+Tell me about your startup:
+• **What sector or industry are you operating in?** (e.g. AgriTech, HealthTech, CleanTech/EV, FinTech, Drones, Food/Quick Commerce, B2B SaaS)
+• **What product or service are you building or selling right now?**
+
+*(Once you share your vertical, we'll dive into your unit economics, benchmark your numbers against industry leaders in an interactive chart, and build your growth blueprint!)*`;
+
+        chart = null;
+        tacticalSteps = [
+          "State your sector (e.g. AgriTech, HealthTech, EV/CleanTech, SaaS, Drones).",
+          "Describe your core product or service.",
+          "Prepare your unit economics (selling price, gross margin %, and discount burn %)."
+        ];
+        redFlagsToAvoid = [
+          "Don't build features without checking what big tech has already commoditized.",
+          "Never submit government tender bids without citing GFR 2017 Rule 170 statutory EMD waivers."
+        ];
+        suggestedFollowUps = [
+          "We are an AgriTech startup building solar IoT sensors",
+          "We are a HealthTech startup doing diagnostic testing",
+          "What is my startup's USP and defensible moat?",
+          "What open government tenders can my startup bid for?"
+        ];
+      } else if (highestTenderScore >= 20 && bestTenderMatch) {
         topic = `Tender Intelligence: ${bestTenderMatch.title.slice(0, 42)}...`;
         legalCitation = "GFR 2017 Rule 170 • Departmental Procurement Guidelines";
         

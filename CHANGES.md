@@ -6,6 +6,14 @@
 
 ## 📅 Log Entries
 
+### [2026-09-08] — Interactive Conversational Greeting & Substring False-Positive Fix
+
+#### 🎨 Frontend Boss & ⚙️ Backend Boss
+- **Interactive Greeting Engine (`pilot.controller.ts`):**
+  - **Fixed "hi" Substring Bug:** Previously, typing `"hi"` falsely matched the substring `"hi"` inside `"High-Density Corridors"` of the Pune traffic tender. Replaced naive substring matching with whole-word regex tokens (`\bword\b`) and a mandatory greeting detector.
+  - **Natural Greeting Response:** When a founder types *"hi"*, *"hello"*, *"hey"*, or *"help"*, the AI welcomes them as **GovProcure AI**, introduces its capabilities (Kaggle benchmarks, GFR 170 public procurement pilots, white-space differentiation), and conversationally asks what startup they are building and in what vertical.
+  - **Tender Matching Hardening:** Requires at least 2 distinct significant keywords or explicit tender intent tokens (`tender`, `bid`, `rfp`, `pilot`) and query length $\ge$ 6 to trigger tender intelligence.
+
 ### [2026-09-08] — Interactive Probing Gating: Strictly Prevent Premature Charts & Verdicts Until Startup Details Are Provided
 
 #### 🎨 Frontend Boss & ⚙️ Backend Boss
