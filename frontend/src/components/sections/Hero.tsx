@@ -46,10 +46,17 @@ export default function Hero() {
               animate="visible"
               className="font-display text-5xl font-extrabold leading-[1.05] tracking-tight text-french-blue md:text-7xl lg:text-[5.5rem]"
             >
-              Innovation
-              <br />
-              meets governance.
+              startup<span className="text-glaucous-500">.</span>sarthi
             </motion.h1>
+            <motion.p
+              variants={reveal}
+              initial="hidden"
+              animate="visible"
+              transition={{ delay: 0.2 }}
+              className="text-2xl sm:text-3xl font-bold text-glaucous-800 tracking-tight mt-3"
+            >
+              Innovation meets governance.
+            </motion.p>
 
             <motion.div
               variants={lineReveal}

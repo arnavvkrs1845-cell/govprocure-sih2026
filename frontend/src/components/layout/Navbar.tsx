@@ -56,7 +56,7 @@ export default function Navbar() {
               <ShieldCheck weight="fill" className="h-4 w-4 text-white" />
             </div>
             <span className="font-display text-lg font-bold tracking-tight text-french-blue">
-              GovProcure
+              startup.sarthi
             </span>
           </a>
 
@@ -160,6 +160,18 @@ export default function Navbar() {
                     {link.label}
                   </button>
                 ))}
+                <a
+                  href="/dashboard/startup"
+                  className="rounded-lg px-4 py-3 text-left text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-french-blue"
+                >
+                  Startup Portal & AI
+                </a>
+                <a
+                  href="/dashboard/department"
+                  className="rounded-lg px-4 py-3 text-left text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-french-blue"
+                >
+                  Government Portal
+                </a>
                 <div className="my-2 h-px bg-slate-100" />
                 <a
                   href="/login"

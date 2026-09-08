@@ -3,13 +3,13 @@ import "@/styles/globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "GovProcure — Innovation Meets Governance",
-    template: "%s | GovProcure",
+    default: "startup.sarthi — Innovation Meets Governance",
+    template: "%s | startup.sarthi",
   },
   description:
     "Startup-friendly public procurement platform enabling government departments to identify, pilot, procure, and scale innovative solutions from eligible startups.",
   keywords: [
-    "GovProcure",
+    "startup.sarthi",
     "public procurement",
     "startups",
     "government",

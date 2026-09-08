@@ -52,7 +52,7 @@ export default function Footer() {
                 <ShieldCheck weight="fill" className="h-4 w-4 text-white" />
               </div>
               <span className="font-display text-lg font-bold tracking-tight text-white">
-                GovProcure
+                startup.sarthi
               </span>
             </a>
             <p className="mt-5 max-w-xs text-sm leading-relaxed text-glaucous-300/70">
