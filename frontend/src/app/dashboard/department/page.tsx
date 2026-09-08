@@ -7,7 +7,6 @@ import {
   Clock, ArrowRight, ShieldCheck, Filter, ChevronRight, X, AlertCircle,
   Landmark, Cpu, Trash2, Utensils, Timer, Sliders, Check
 } from "lucide-react";
-import GrowthComparisonChart from "@/components/analytics/GrowthComparisonChart";
 
 interface CustomCriterion {
   id: string;
@@ -18,7 +17,7 @@ interface CustomCriterion {
 }
 
 export default function DepartmentDashboardPage() {
-  const [activeTab, setActiveTab] = useState<"tenders" | "studio" | "analytics" | "governance">("tenders");
+  const [activeTab, setActiveTab] = useState<"tenders" | "studio" | "governance">("tenders");
   const [challenges, setChallenges] = useState<any[]>([]);
   const [selectedChallenge, setSelectedChallenge] = useState<any | null>(null);
   const [aiMatches, setAiMatches] = useState<any[]>([]);
@@ -430,17 +429,6 @@ export default function DepartmentDashboardPage() {
             </span>
           </button>
 
-          <button
-            onClick={() => setActiveTab("analytics")}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${
-              activeTab === "analytics"
-                ? "bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-lg shadow-amber-500/20"
-                : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
-            }`}
-          >
-            <Sliders className="w-4 h-4" />
-            <span>Procurement ROI & Market Benchmark</span>
-          </button>
 
           <button
             onClick={() => setActiveTab("governance")}
@@ -1049,23 +1037,6 @@ export default function DepartmentDashboardPage() {
         </div>
       )}
 
-      {/* Tab 2: Procurement ROI & Market Benchmark */}
-      {activeTab === "analytics" && (
-        <div className="space-y-6">
-          <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-3">
-            <Sparkles className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
-            <div>
-              <h3 className="text-sm font-bold text-amber-300">Departmental Procurement Economics</h3>
-              <p className="text-xs text-slate-300 mt-1">
-                Comparing DPIIT-recognized tech startups against legacy multinational conglomerates (Siemens, Veolia, Sodexo, L&T).
-                Startups deliver an average <strong>62% public expenditure reduction</strong> and <strong>5.8x faster deployment cycle</strong> while ensuring 100% telemetry auditability.
-              </p>
-            </div>
-          </div>
-
-          <GrowthComparisonChart />
-        </div>
-      )}
 
       {/* Tab 3: GFR 170 Governance & Rules */}
       {activeTab === "governance" && (
