@@ -196,20 +196,20 @@ function calculateDetailedSimilarity(
 ): DimensionalSimilarity {
   const myDomains = (myStartup.domain || "Smart Cities, AI/ML, IoT, Urban Mobility")
     .toLowerCase()
-    .split(/[,\/]+/)
+    .split(/[,/]+/)
     .map((s: string) => s.trim());
   const peerDomains = (peer.domain || "")
     .toLowerCase()
-    .split(/[,\/]+/)
+    .split(/[,/]+/)
     .map((s: string) => s.trim());
 
   const myTech = (myStartup.techStack || "Python, PyTorch, OpenCV, TensorRT, C++")
     .toLowerCase()
-    .split(/[,\/]+/)
+    .split(/[,/]+/)
     .map((s: string) => s.trim());
   const peerTech = (peer.techStack || "")
     .toLowerCase()
-    .split(/[,\/]+/)
+    .split(/[,/]+/)
     .map((s: string) => s.trim());
 
   // 1. Domain & Sector Affinity (0-100%)

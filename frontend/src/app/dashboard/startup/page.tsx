@@ -10,8 +10,14 @@ import StartupGrowthLab from "@/components/analytics/StartupGrowthLab";
 import StartupAiAdvisor from "@/components/analytics/StartupAiAdvisor";
 import StartupConsortiumHub from "@/components/consortium/StartupConsortiumHub";
 
-export default function StartupDashboardPage() {
-  const [activeTab, setActiveTab] = useState<"tenders" | "aiAdvisor" | "growthLab" | "pilots" | "consortium">("consortium");
+export default function StartupDashboardPage(props?: any) {
+  const initialTab = props?.initialTab ?? "consortium";
+  const controlledTab = props?.controlledTab;
+  const hideSubNav = props?.hideSubNav ?? false;
+
+  const [internalTab, setInternalTab] = useState<"tenders" | "aiAdvisor" | "growthLab" | "pilots" | "consortium">(initialTab);
+  const activeTab = controlledTab ?? internalTab;
+  const setActiveTab = setInternalTab;
   const [challenges, setChallenges] = useState<any[]>([]);
   const [selectedChallenge, setSelectedChallenge] = useState<any | null>(null);
   const [showBidModal, setShowBidModal] = useState(false);
@@ -203,73 +209,75 @@ export default function StartupDashboardPage() {
         )}
 
         {/* Segmented Tab Navigation - Minimalist & Clean */}
-        <div className="flex items-center gap-2 p-1.5 bg-slate-900/80 border border-slate-800 rounded-2xl mb-6 overflow-x-auto">
-          <button
-            onClick={() => setActiveTab("consortium")}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${
-              activeTab === "consortium"
-                ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/20"
-                : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
-            }`}
-          >
-            <Users className="w-4 h-4 text-indigo-400" />
-            <span>Similar Startups & Consortium</span>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
-              Joint Bidding
-            </span>
-          </button>
+        {!hideSubNav && (
+          <div className="flex items-center gap-2 p-1.5 bg-slate-900/80 border border-slate-800 rounded-2xl mb-6 overflow-x-auto">
+            <button
+              onClick={() => setActiveTab("consortium")}
+              className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${
+                activeTab === "consortium"
+                  ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/20"
+                  : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
+              }`}
+            >
+              <Users className="w-4 h-4 text-indigo-400" />
+              <span>Similar Startups & Consortium</span>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                Joint Bidding
+              </span>
+            </button>
 
-          <button
-            onClick={() => setActiveTab("aiAdvisor")}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${
-              activeTab === "aiAdvisor"
-                ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/20"
-                : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
-            }`}
-          >
-            <Bot className="w-4 h-4 text-cyan-400" />
-            <span>AI Copilot (Gemini)</span>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
-              Ask Any Doubt
-            </span>
-          </button>
+            <button
+              onClick={() => setActiveTab("aiAdvisor")}
+              className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${
+                activeTab === "aiAdvisor"
+                  ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/20"
+                  : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
+              }`}
+            >
+              <Bot className="w-4 h-4 text-cyan-400" />
+              <span>AI Copilot (Gemini)</span>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+                Ask Any Doubt
+              </span>
+            </button>
 
-          <button
-            onClick={() => setActiveTab("tenders")}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${
-              activeTab === "tenders"
-                ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/20"
-                : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
-            }`}
-          >
-            <FileText className="w-4 h-4" />
-            <span>Open Tenders ({challenges.length})</span>
-          </button>
+            <button
+              onClick={() => setActiveTab("tenders")}
+              className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${
+                activeTab === "tenders"
+                  ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/20"
+                  : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
+              }`}
+            >
+              <FileText className="w-4 h-4" />
+              <span>Open Tenders ({challenges.length})</span>
+            </button>
 
-          <button
-            onClick={() => setActiveTab("growthLab")}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${
-              activeTab === "growthLab"
-                ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/20"
-                : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
-            }`}
-          >
-            <TrendingUp className="w-4 h-4 text-emerald-400" />
-            <span>Growth Lab: Startup vs. Giants</span>
-          </button>
+            <button
+              onClick={() => setActiveTab("growthLab")}
+              className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${
+                activeTab === "growthLab"
+                  ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/20"
+                  : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
+              }`}
+            >
+              <TrendingUp className="w-4 h-4 text-emerald-400" />
+              <span>Growth Lab: Startup vs. Giants</span>
+            </button>
 
-          <button
-            onClick={() => setActiveTab("pilots")}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${
-              activeTab === "pilots"
-                ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/20"
-                : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
-            }`}
-          >
-            <Clock className="w-4 h-4" />
-            <span>Active Sandboxes (1)</span>
-          </button>
-        </div>
+            <button
+              onClick={() => setActiveTab("pilots")}
+              className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${
+                activeTab === "pilots"
+                  ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/20"
+                  : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
+              }`}
+            >
+              <Clock className="w-4 h-4" />
+              <span>Active Sandboxes (1)</span>
+            </button>
+          </div>
+        )}
 
         {/* Tab 0: Similar Startups & Joint Bidding Consortium Hub */}
         {activeTab === "consortium" && (

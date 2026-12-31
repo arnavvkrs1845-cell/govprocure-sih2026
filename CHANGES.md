@@ -6,6 +6,14 @@
 
 ## 📅 Log Entries
 
+### [2026-12-31] — CI Lint Config, Regex Cleanup & Recruiter-Ready README
+
+#### Engineering & Documentation
+- **Added missing ESLint configs** (`frontend/.eslintrc.json`, `backend/.eslintrc.json`) so GitHub Actions `frontend-lint` and `backend-lint` run cleanly without interactive prompts or missing-config failures.
+- **Fixed 5 `no-useless-escape` lint errors** in `backend/src/modules/collaboration/consortium.controller.ts` and `backend/src/modules/pilot/pilot.controller.ts`.
+- **Unified `README.md` & `start.bat` branding** around **startup.sarthi (GovProcure — SIH 2026 PS #136)** with accurate architecture, features, setup steps, env copy instructions, and scripts.
+- **Included pending local script & UI fixes** (`package.json`, `backend/package.json` Prisma scripts, `frontend/next.config.mjs` `/socket.io` & `/ai` proxy rewrites, homepage/marketplace/dashboard updates).
+
 ### [2026-09-08] — Executive Institutional Styling, Progressive Deep-Dive Engine & Dynamic Kaggle Multi-Metric Graphs
 
 #### 🎨 Frontend Boss & ⚙️ Backend Boss

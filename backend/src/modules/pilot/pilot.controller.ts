@@ -828,7 +828,7 @@ Departmental scoring specifically weights: **${criteriaListText}**.
         topic = `${sector.name} — LTV:CAC Ratio & 12-Month Cohort Retention Deep-Dive`;
         legalCitation = "GFR 2017 Rule 170 • Venture Capital Standards • Kaggle Empirical Cohorts";
 
-        const founderLtvCac = fullContext.match(/ltv\s*[:\/]?\s*cac\s*(of|is|=|:)?\s*(\d+(\.\d+)?)/i);
+        const founderLtvCac = fullContext.match(/ltv\s*[:/]?\s*cac\s*(of|is|=|:)?\s*(\d+(\.\d+)?)/i);
         const ratioVal = founderLtvCac ? parseFloat(founderLtvCac[2]) : (extractedMargin && extractedMargin > 40 ? 3.4 : 1.6);
         const paybackVal = ratioVal > 3 ? 6 : ratioVal > 2 ? 14 : 28;
         const retentionVal = ratioVal > 3 ? 62 : ratioVal > 2 ? 38 : 14;

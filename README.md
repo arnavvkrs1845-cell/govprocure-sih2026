@@ -1,94 +1,124 @@
-# 🚀 GovProcure — SIH 2026 (PS #136 / SIH26136)
+# startup.sarthi (GovProcure) — SIH 2026 (PS #136 / SIH26136)
 
-> **Startup-Friendly Public Procurement Platform for Government of Maharashtra**
+> **Innovation Meets Governance** — Startup-friendly public procurement platform enabling Government of Maharashtra departments to discover, pilot, procure, and scale innovative solutions from DPIIT-recognized startups under **GFR 2017 Rule 170**.
 
 [![CI](https://github.com/arnavvkrs1845-cell/govprocure-sih2026/actions/workflows/ci.yml/badge.svg)](https://github.com/arnavvkrs1845-cell/govprocure-sih2026/actions)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+*Note: Built for Smart India Hackathon 2026 as **GovProcure** and branded in the portal UI as **startup.sarthi**.*
 
 ---
 
-## 🏛️ Problem Statement
+## Problem Statement
 
-*"Startup friendly public procurement mechanism that enables government departments to identify, pilot, procure, and scale innovative solutions from eligible startups"*
+*"Startup friendly public procurement mechanism that enables government departments to identify, pilot, procure, and scale innovative solutions from eligible startups."*
 
-**Organization:** Government of Maharashtra | **Category:** Software | **ID:** SIH26136
+- **Organization:** Government of Maharashtra
+- **Category:** Software
+- **Problem Statement ID:** SIH26136 (PS #136)
 
----
-
-## ✨ What is GovProcure?
-
-GovProcure is a unified digital platform that bridges the gap between government departments and DPIIT-recognized startups, enabling end-to-end **discovery**, **piloting**, **procurement**, and **scaling** of innovative solutions — with full GFR 2017 compliance and AI-powered matching.
+Traditional government tenders often require 3-year prior turnover, heavy EMD deposits, and 9–12 month procurement cycles. **startup.sarthi** digitizes the **GFR 2017 Rule 170** exemption pathway — enabling DPIIT-recognized startups to enter structured 60-day sandbox pilots and convert validated outcomes into purchase contracts.
 
 ---
 
-## 🏗️ Architecture (Hackathon Edition)
+## Key Features
+
+### 1. Government Department Portal (`/dashboard/department`)
+- **Active Tenders & AI Screening:** Manage problem statements, overview KPIs, custom evaluation criteria, and AI-screened DPIIT startups.
+- **Custom Tender Studio:** Draft tender specifications with custom delivery windows, budget ceilings, and weighted criteria; newly published tenders sync directly into the database and AI advisor.
+- **GFR 170 Governance View:** Breakdown of EMD waivers, prior-turnover exemptions, and pilot-to-contract conversion rules.
+
+### 2. Startup Portal & Growth Lab (`/dashboard/startup`)
+- **Conversational AI Advisor:** Interactive two-phase advisor that gathers concrete unit economics before generating multi-metric Recharts comparisons, LTV:CAC / retention models, cost-structure breakdowns, and procurement-readiness audits.
+- **Customer Review & Moat Auditor:** Analyzes customer feedback for recurring churn drivers, sentiment split, organic strengths, and sector SLA benchmarks.
+- **Consortium & Joint Bidding Engine:** Identifies peer DPIIT startups with complementary capabilities using 5-metric similarity scoring for joint tender bidding.
+
+### 3. Unified Marketplace & Auth (`/marketplace`, `/login`, `/register/*`)
+- Browse public procurement challenges and startup solutions.
+- Role-based authentication (`bcryptjs` + JWT) for Government Departments and DPIIT Startups, plus fast-track demo login presets.
+
+---
+
+## Architecture & Tech Stack
 
 | Layer | Technology |
-|-------|-----------|
-| Frontend | Next.js 14 (App Router) + TypeScript + Tailwind CSS |
-| Backend API | Node.js + Express + TypeScript + Prisma ORM |
-| AI Service | Python + FastAPI + NLTK (Lightweight NLP) |
-| Database | SQLite (Zero-Setup for fast development) |
-| Auth | JWT + bcrypt |
+| :--- | :--- |
+| **Frontend** | Next.js 14 (App Router), React 18, TypeScript, Tailwind CSS, Recharts, Zustand, React Query |
+| **Backend API** | Node.js, Express, TypeScript, Prisma ORM, Zod, Socket.IO, Helmet, Express Rate Limit |
+| **Database** | SQLite (`dev.db`, zero-setup local development via Prisma) |
+| **AI Microservice** | Python 3.11+, FastAPI, Uvicorn, NLTK, Pydantic |
+| **Auth & Security** | JWT (`jsonwebtoken`), `bcryptjs`, CORS, request validation |
+| **CI** | GitHub Actions (`verify-changelog`, ESLint + TypeScript checks, Python syntax check) |
 
 ---
 
-## 📁 Project Structure
+## Project Structure
 
-```
-govprocure/
-├── frontend/          # Next.js 14 App (TypeScript)
-├── backend/           # Node.js + Express API (TypeScript)
-├── ai-service/        # Python FastAPI (NLP matching)
-├── docs/              # Hackathon Survival Guide & Implementation Plan
+```text
+govprocure-sih2026/
+├── frontend/          # Next.js 14 App Router UI (TypeScript, Tailwind, Recharts)
+├── backend/           # Express REST API, Prisma schema & seed, domain modules
+├── ai-service/        # Python FastAPI + NLTK matching & recommendation service
+├── docs/              # Architecture, API reference, DB schema & deployment docs
+├── infra/             # Nginx reverse-proxy configuration
+├── start-all.js       # Unified dev launcher
+└── start.bat          # One-click Windows launcher
 ```
 
 ---
 
-## 🚀 Getting Started
+## Getting Started
 
 ### Prerequisites
-
 - Node.js >= 20.x
-- Python >= 3.11
+- Python >= 3.11 *(optional, for the FastAPI AI microservice)*
 - Git
 
-### Setup & Single-Command Launch
+### One-Time Setup & Launch
 
 ```bash
-# 1. Clone the repo
+# 1. Clone the repository
 git clone https://github.com/arnavvkrs1845-cell/govprocure-sih2026.git
 cd govprocure-sih2026
 
-# 2. One-Time Setup (Installs packages, configures SQLite, and seeds realistic data)
+# 2. Configure local environment files from examples
+# (Windows PowerShell)
+Copy-Item backend/.env.example backend/.env
+Copy-Item frontend/.env.local.example frontend/.env.local
+
+# 3. Install dependencies, generate Prisma client, push SQLite schema & seed data
 npm run setup
 
-# 3. Launch Entire Platform (Frontend + Backend) in 1 Command!
+# 4. Launch Frontend + Backend together
 npm run dev
-# OR double-click start.bat on Windows!
+# Or double-click start.bat on Windows
 ```
 
+To run the Python AI microservice separately:
+```bash
+cd ai-service
+pip install -r requirements.txt
+uvicorn main:app --reload --port 8000
+```
+
+### Local Endpoints
 - **Frontend Portal:** `http://localhost:3000`
-- **Backend API:** `http://localhost:5000/api`
-- **Interactive Swagger Docs:** `http://localhost:5000/api-docs` (or AI Docs at `http://localhost:8000/docs`)
+- **Backend API:** `http://localhost:5000/api` *(proxied from `/api/*` on port 3000)*
+- **AI Service Docs:** `http://localhost:8000/docs`
+
+### Useful Scripts
+
+| Command | Description |
+| :--- | :--- |
+| `npm run dev` | Start Frontend (3000) and Backend (5000) |
+| `npm run dev:ai` | Start FastAPI AI microservice (8000) |
+| `npm run build` | TypeScript build for Backend and Next.js production build for Frontend |
+| `npm run type-check` | Run `tsc --noEmit` on both Backend and Frontend |
+| `npm run lint --prefix frontend` | Run ESLint on Frontend |
+| `npm run lint --prefix backend` | Run ESLint on Backend |
 
 ---
 
-## 👥 Team (The Hackathon Trio)
+## License
 
-| Role | Responsibility |
-|------|---------------|
-| 🎨 Frontend Boss | Next.js app, UI pages, responsive design, components |
-| ⚙️ Backend Boss | Core API, Auth, Database, Prisma ORM, Endpoints |
-| 🤖 AI/Integration Boss | FastAPI, NLTK matching engine, Python integration |
-
----
-
-## 📄 License
-
-This project is licensed under the MIT License — see [LICENSE](LICENSE) for details.
-
----
-
-## 🏆 SIH 2026
-
-Built with ❤️ for Smart India Hackathon 2026
+Licensed under the [MIT License](LICENSE).

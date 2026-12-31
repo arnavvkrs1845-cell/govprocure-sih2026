@@ -16,8 +16,14 @@ interface CustomCriterion {
   mandatory: boolean;
 }
 
-export default function DepartmentDashboardPage() {
-  const [activeTab, setActiveTab] = useState<"tenders" | "studio" | "governance">("tenders");
+export default function DepartmentDashboardPage(props?: any) {
+  const initialTab = props?.initialTab ?? "tenders";
+  const controlledTab = props?.controlledTab;
+  const hideSubNav = props?.hideSubNav ?? false;
+
+  const [internalTab, setInternalTab] = useState<"tenders" | "studio" | "governance">(initialTab);
+  const activeTab = controlledTab ?? internalTab;
+  const setActiveTab = setInternalTab;
   const [challenges, setChallenges] = useState<any[]>([]);
   const [selectedChallenge, setSelectedChallenge] = useState<any | null>(null);
   const [aiMatches, setAiMatches] = useState<any[]>([]);
@@ -401,47 +407,48 @@ export default function DepartmentDashboardPage() {
         )}
 
         {/* Segmented Tab Navigation for Clean, Decluttered Portal */}
-        <div className="flex items-center gap-2 p-1.5 bg-slate-900/80 border border-slate-800 rounded-2xl mb-8 overflow-x-auto">
-          <button
-            onClick={() => setActiveTab("tenders")}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${
-              activeTab === "tenders"
-                ? "bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-lg shadow-amber-500/20"
-                : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
-            }`}
-          >
-            <FileText className="w-4 h-4" />
-            <span>Active Tenders & AI Screening ({challenges.length})</span>
-          </button>
+        {!hideSubNav && (
+          <div className="flex items-center gap-2 p-1.5 bg-slate-900/80 border border-slate-800 rounded-2xl mb-8 overflow-x-auto">
+            <button
+              onClick={() => setActiveTab("tenders")}
+              className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${
+                activeTab === "tenders"
+                  ? "bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-lg shadow-amber-500/20"
+                  : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
+              }`}
+            >
+              <FileText className="w-4 h-4" />
+              <span>Active Tenders & AI Screening ({challenges.length})</span>
+            </button>
 
-          <button
-            onClick={() => setActiveTab("studio")}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${
-              activeTab === "studio"
-                ? "bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-lg shadow-amber-500/20"
-                : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
-            }`}
-          >
-            <PlusCircle className="w-4 h-4 text-amber-400" />
-            <span>Custom Tender Studio</span>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
-              Unbounded & AI-Connected
-            </span>
-          </button>
+            <button
+              onClick={() => setActiveTab("studio")}
+              className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${
+                activeTab === "studio"
+                  ? "bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-lg shadow-amber-500/20"
+                  : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
+              }`}
+            >
+              <PlusCircle className="w-4 h-4 text-amber-400" />
+              <span>Custom Tender Studio</span>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                Unbounded & AI-Connected
+              </span>
+            </button>
 
-
-          <button
-            onClick={() => setActiveTab("governance")}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${
-              activeTab === "governance"
-                ? "bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-lg shadow-amber-500/20"
-                : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
-            }`}
-          >
-            <ShieldCheck className="w-4 h-4" />
-            <span>GFR 170 Governance & Rules</span>
-          </button>
-        </div>
+            <button
+              onClick={() => setActiveTab("governance")}
+              className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${
+                activeTab === "governance"
+                  ? "bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-lg shadow-amber-500/20"
+                  : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
+              }`}
+            >
+              <ShieldCheck className="w-4 h-4" />
+              <span>GFR 170 Governance & Rules</span>
+            </button>
+          </div>
+        )}
 
         {/* Tab 1: Active Tenders & AI Screening */}
         {activeTab === "tenders" && (
